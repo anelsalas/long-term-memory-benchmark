@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dumas Memory Search"
+  short_description: "Find source-backed conversation memories"
+  default_prompt: "Search my Dumas memory and cite the relevant conversations."
