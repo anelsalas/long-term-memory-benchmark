@@ -58,6 +58,13 @@ class AttachmentTests(unittest.TestCase):
         with patch('attachments.subprocess.run') as run:
             run.return_value.stdout=b'{"text":""}'
             self.assertEqual(classify('photo.png',b'image','fake-ocr')[1], 'ocr-empty')
+    def test_changed_archive_cannot_open_wrong_attachment(self):
+        build_index(self.archive,self.database);hit=search(self.database,'diameter')[0]
+        self.archive.write_bytes(self.archive.read_bytes()+b'changed')
+        with self.assertRaises(ValueError):materialize(self.archive,self.database,hit['id'],self.root/'wrong.txt')
+    def test_unknown_filename_match_is_not_fabricated_provenance(self):
+        build_index(self.archive,self.database)
+        self.assertIsNone(search(self.database,'photo')[0]['conversation_id'])
     def test_refuses_overwrite_when_opening(self):
         build_index(self.archive,self.database);hit=search(self.database,'diameter')[0]
         out=self.root/'existing';out.write_text('keep')
