@@ -142,3 +142,12 @@ OneNote queries took 119–150 ms each, including process startup. The productio
 skill still uses its existing helper for import, full conversation search and
 original-file recovery. Complete and compare those native paths before replacing
 the helper; confirm Unicode matching, ranking and pagination parity.
+
+## Native chat history search — December 23, 2026
+
+The C++ prototype imports individual exported conversation JSON parts and
+searches message text, roles, IDs and times. A local private index contains
+22,003 messages from 21 parts. Source-verified matching returns linked files;
+an end-to-end local query returned 50 messages in 170 ms. CTest passed 1/1.
+Archive staging still uses Python, and native OneNote import and original-file
+recovery remain pending. The existing skill continues to support those tasks.

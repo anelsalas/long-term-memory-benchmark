@@ -340,3 +340,10 @@ Use C++17 and Windows SQLite to read existing private indexes without modifying
 them. Preserve the current importer and source recovery until native replacements
 pass source-link, archive-integrity, OneNote and conversation-history tests.
 Benchmark end-to-end queries before choosing search indexes or claiming speed.
+
+## 2026-12-23: Match history and attachment index sources
+
+Join conversation results to file links only after comparing source archive
+path, size and modification time. Index conversation JSON in bounded parts and
+use stable conversation/message IDs for idempotent updates. Preserve the
+existing helper for archive staging and original-file recovery during migration.

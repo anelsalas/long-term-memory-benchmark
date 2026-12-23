@@ -41,5 +41,22 @@ int main() {
     assert(sqlite3_exec(db, "INSERT INTO links VALUES(3,'chat-2','bicycle'); INSERT INTO links VALUES(3,'chat-3','pump');", nullptr, nullptr, nullptr) == SQLITE_OK);
     assert(memory_search::attachments(db, "bicycle pump", 20).empty());
     sqlite3_close(db);
+    assert(sqlite3_open(":memory:", &db) == SQLITE_OK);
+    memory_search::import_history(db, R"([{"id":"chat-1","title":"Bike","mapping":{"node-1":{"message":{"id":"msg-1","create_time":1234.5,"author":{"role":"user"},"content":{"parts":["wheel size 700"]}}}}}])");
+    auto messages=memory_search::history(db,"wheel bike",20);
+    assert(messages.size()==1 && messages[0].conversation_id=="chat-1" && messages[0].message_id=="msg-1");
+    assert(messages[0].role=="user" && messages[0].text=="wheel size 700");
+    assert(messages[0].message_time=="1234.5");
+    memory_search::import_history(db, R"([{"id":"chat-1","title":"Bike","mapping":{"node-1":{"message":{"id":"msg-1","author":{"role":"user"},"content":{"parts":["wheel size 700"]}}}}}])");
+    assert(memory_search::history(db,"wheel",20).size()==1);
+    assert(sqlite3_exec(db,"CREATE TABLE source_meta(key TEXT,value TEXT); INSERT INTO source_meta VALUES('archive','example'); INSERT INTO source_meta VALUES('archive_size','10'); INSERT INTO source_meta VALUES('archive_mtime_ns','20');",nullptr,nullptr,nullptr)==SQLITE_OK);
+    sqlite3* link_db=nullptr;assert(sqlite3_open(":memory:",&link_db)==SQLITE_OK);
+    assert(sqlite3_exec(link_db,"CREATE TABLE files(id INTEGER,name TEXT); CREATE TABLE links(file_id INTEGER,conversation_id TEXT); CREATE TABLE meta(key TEXT,value TEXT); INSERT INTO meta VALUES('archive','example'); INSERT INTO meta VALUES('archive_size','10'); INSERT INTO meta VALUES('archive_mtime_ns','20'); INSERT INTO files VALUES(9,'diagram.png'); INSERT INTO links VALUES(9,'chat-1');",nullptr,nullptr,nullptr)==SQLITE_OK);
+    auto with_files=memory_search::history_with_files(db,link_db,"wheel",20);
+    assert(with_files.size()==1 && with_files[0].files.size()==1 && with_files[0].files[0].id==9);
+    assert(sqlite3_exec(link_db,"UPDATE meta SET value='other' WHERE key='archive'",nullptr,nullptr,nullptr)==SQLITE_OK);
+    bool refused=false;try {memory_search::history_with_files(db,link_db,"wheel",20);} catch(const std::exception&) {refused=true;} assert(refused);
+    sqlite3_close(link_db);
+    sqlite3_close(db);
     std::cout << "OneNote search and source-linked attachments: passed\n";
 }
