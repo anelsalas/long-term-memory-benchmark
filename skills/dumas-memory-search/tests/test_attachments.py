@@ -2,7 +2,7 @@ import contextlib, io, json, os, sqlite3, subprocess, tempfile, unittest, zipfil
 from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from attachments import build_index, search, search_conversations, materialize, index_images, index_pdfs, classify, status
+from attachments import build_index, search, search_conversations, related_files, materialize, index_images, index_pdfs, classify, status
 
 def zipped(entries):
     stream=io.BytesIO()
@@ -44,6 +44,31 @@ class AttachmentTests(unittest.TestCase):
     def test_search_conversations_accepts_reordered_words(self):
         hits=search_conversations(self.archive,'diagram wheel')
         self.assertEqual(len(hits),1)
+    def test_related_files_includes_unsearchable_files_for_same_conversation(self):
+        build_index(self.archive,self.database)
+        with contextlib.closing(sqlite3.connect(self.database)) as db, db:
+            image_id=db.execute("select id from files where name='photo.png'").fetchone()[0]
+            db.execute('insert into links values (?,?,?)',(image_id,'chat-1','Bike repair'))
+        matches=related_files(self.database,'chat-1')
+        self.assertEqual({item['name'] for item in matches},{'notes.txt','photo.png'})
+        self.assertEqual(next(item for item in matches if item['name']=='photo.png')['text_status'],'image-not-indexed')
+        self.assertEqual(related_files(self.database,'unrelated-chat'),[])
+    def test_conversation_search_can_attach_all_related_files(self):
+        build_index(self.archive,self.database)
+        with contextlib.closing(sqlite3.connect(self.database)) as db, db:
+            image_id=db.execute("select id from files where name='photo.png'").fetchone()[0]
+            db.execute('insert into links values (?,?,?)',(image_id,'chat-1','Bike repair'))
+        hits=search_conversations(self.archive,'b39471',database=self.database)
+        self.assertEqual({item['name'] for item in hits[0]['related_files']},{'notes.txt','photo.png'})
+        self.assertEqual(hits[0]['related_files'][1]['text_status'],'image-not-indexed')
+        out=self.root/'photo.png'
+        materialize(self.archive,self.database,hits[0]['related_files'][1]['id'],out)
+        self.assertEqual(out.read_bytes(),b'not an image')
+    def test_conversation_links_reject_different_archives(self):
+        build_index(self.archive,self.database)
+        other=self.root/'other.zip';other.write_bytes(self.archive.read_bytes())
+        with self.assertRaises(ValueError):
+            search_conversations(other,'b39471',database=self.database)
     def test_search_matches_reordered_terms_across_filename_and_content(self):
         build_index(self.archive,self.database)
         self.assertEqual(search(self.database,'diameter notes')[0]['name'],'notes.txt')

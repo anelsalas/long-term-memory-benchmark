@@ -135,8 +135,24 @@ def search(database,query,limit=50,offset=0,kind='all'):
         hits.sort(key=lambda hit:(-hit[0],hit[1]))
         return [hit[2] for hit in hits[offset:offset+limit]]
 
-def search_conversations(archive,query,limit=50,offset=0):
+def related_files(database,conversation_id,limit=200,offset=0):
     if not 1<=limit<=200 or offset<0:raise ValueError('Search limit must be 1–200 and offset must be nonnegative.')
+    if not conversation_id:raise ValueError('A conversation ID is required.')
+    with contextlib.closing(sqlite3.connect(f'file:{Path(database).resolve().as_posix()}?mode=ro',uri=True)) as db:
+        db.row_factory=sqlite3.Row
+        rows=db.execute('SELECT DISTINCT f.id,f.name,f.text_status,l.conversation_id,l.conversation_title FROM files f JOIN links l ON f.id=l.file_id WHERE l.conversation_id=? ORDER BY f.id LIMIT ? OFFSET ?', (conversation_id,limit,offset)).fetchall()
+        return [dict(row) for row in rows]
+
+def verify_index_archive(database,archive):
+    archive=Path(archive).resolve(strict=True)
+    with contextlib.closing(sqlite3.connect(f'file:{Path(database).resolve().as_posix()}?mode=ro',uri=True)) as db:
+        meta=dict(db.execute('SELECT key,value FROM meta'))
+    stat=archive.stat()
+    if str(archive)!=meta['archive'] or str(stat.st_size)!=meta['archive_size'] or str(stat.st_mtime_ns)!=meta['archive_mtime_ns']:raise ValueError('The original archive has changed; rebuild the index.')
+
+def search_conversations(archive,query,limit=50,offset=0,database=None):
+    if not 1<=limit<=200 or offset<0:raise ValueError('Search limit must be 1–200 and offset must be nonnegative.')
+    if database is not None:verify_index_archive(database,archive)
     terms=re.findall(r'[^\W_]+',query.casefold(),flags=re.UNICODE)
     if not terms:return []
     found=[]
@@ -160,10 +176,16 @@ def search_conversations(archive,query,limit=50,offset=0):
                             if not all(term in haystack for term in terms):continue
                             body_lower=text.casefold(); positions=[body_lower.find(term) for term in terms if term in body_lower]
                             start=max(0,min(positions)-120) if positions else 0
-                            found.append({'conversation_id':str(conversation.get('id') or conversation.get('conversation_id') or ''),
+                            conversation_id=str(conversation.get('id') or conversation.get('conversation_id') or '')
+                            item={'conversation_id':conversation_id,
                                           'conversation_title':title,'message_id':str(message.get('id') or node_id),
                                           'role':str((message.get('author') or {}).get('role') or 'unknown'),
-                                          'message_time':message.get('create_time'),'preview':text[start:start+500]})
+                                          'message_time':message.get('create_time'),'preview':text[start:start+500]}
+                            if database is not None and conversation_id:
+                                related=related_files(database,conversation_id,limit=200)
+                                item['related_files']=related[:50]
+                                item['related_files_more']=len(related)>50
+                            found.append(item)
                             if len(found)>=offset+limit:return found[offset:]
     return found[offset:]
 
@@ -237,7 +259,8 @@ def main():
     i=sub.add_parser('ocr');i.add_argument('--archive',required=True);i.add_argument('--db',required=True);i.add_argument('--engine',required=True);i.add_argument('--limit',type=int)
     t=sub.add_parser('status');t.add_argument('--db',required=True)
     s=sub.add_parser('search');s.add_argument('--db',required=True);s.add_argument('--query',required=True);s.add_argument('--limit',type=int,default=50);s.add_argument('--offset',type=int,default=0);s.add_argument('--type',choices=['all','pdf','document','image'],default='all')
-    c=sub.add_parser('conversations');c.add_argument('--archive',required=True);c.add_argument('--query',required=True);c.add_argument('--limit',type=int,default=50);c.add_argument('--offset',type=int,default=0)
+    c=sub.add_parser('conversations');c.add_argument('--archive',required=True);c.add_argument('--query',required=True);c.add_argument('--db');c.add_argument('--limit',type=int,default=50);c.add_argument('--offset',type=int,default=0)
+    r=sub.add_parser('related');r.add_argument('--db',required=True);r.add_argument('--conversation',required=True);r.add_argument('--limit',type=int,default=200);r.add_argument('--offset',type=int,default=0)
     o=sub.add_parser('open');o.add_argument('--archive',required=True);o.add_argument('--db',required=True);o.add_argument('--id',type=int,required=True);o.add_argument('--output',required=True)
     a=p.parse_args()
     if a.op=='index':result=build_index(a.archive,a.db,a.ocr)
@@ -245,7 +268,8 @@ def main():
     elif a.op=='ocr':result=index_images(a.archive,a.db,a.engine,a.limit)
     elif a.op=='status':result=status(a.db)
     elif a.op=='search':result=search(a.db,a.query,a.limit,a.offset,a.type)
-    elif a.op=='conversations':result=search_conversations(a.archive,a.query,a.limit,a.offset)
+    elif a.op=='conversations':result=search_conversations(a.archive,a.query,a.limit,a.offset,a.db)
+    elif a.op=='related':result=related_files(a.db,a.conversation,a.limit,a.offset)
     else:materialize(a.archive,a.db,a.id,a.output);result={'saved':str(a.output)}
     print(json.dumps(result,ensure_ascii=False))
 if __name__=='__main__':main()
