@@ -134,3 +134,11 @@ The loader offers a documented opt-in to preserve all source sessions while reta
 ## Integer benchmark answers — November 1, 2026
 
 The official judge-prompt adapter supports integer gold values as decimal text. Behavioral tests first reproduced the prior failure and then passed; the configured ARM64 suite passed 53/53. The pinned 500-question dataset has 32 integer-valued answers. Claude can integrate the fix and retry affected cases.
+## Native memory-search skill — December 23, 2026
+
+A Windows ARM64 C++17 prototype searches existing OneNote pages and attachment
+indexes and lists files by conversation ID. CTest passed 1/1; three local
+OneNote queries took 119–150 ms each, including process startup. The production
+skill still uses its existing helper for import, full conversation search and
+original-file recovery. Complete and compare those native paths before replacing
+the helper; confirm Unicode matching, ranking and pagination parity.

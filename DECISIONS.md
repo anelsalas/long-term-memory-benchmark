@@ -334,3 +334,9 @@ Use one linked report template for conclusions, comparable conditions, model and
 ## 2026-11-04: Clarify Mem0 pilot evidence and comparison
 
 Preserve the original scores while identifying the reused baseline runs, paired sign-test result and estimated CLI overhead. Count labelled session IDs directly from each checksum-verified dataset case. The abstention case has two labelled sessions; their provenance does not establish an answer exists. The user requested stopping model calls after publication.
+## 2026-12-23: Preserve existing memory indexes during native migration
+
+Use C++17 and Windows SQLite to read existing private indexes without modifying
+them. Preserve the current importer and source recovery until native replacements
+pass source-link, archive-integrity, OneNote and conversation-history tests.
+Benchmark end-to-end queries before choosing search indexes or claiming speed.

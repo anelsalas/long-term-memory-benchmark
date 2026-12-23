@@ -37,3 +37,7 @@ The index contains private extracted text. Keep it in a private directory, never
 - Use `sections --db <index.sqlite> --query <name>` to find original sections and packages, `open-section --archive <backup.zip> --db <index.sqlite> --id <section-id> --output <new-private-file>` to retrieve one, or `open-file` with the attachment ID and `--deps` to retrieve an embedded file. Use the same index that returned the result; these commands do not overwrite an existing output.
 
 OneNote page search is local and lexical; unusually long page text can be truncated in the index. Report cataloged-but-unparsed sections, notebook packages, errors, and unindexed embedded-file contents honestly. User data and extracted text must stay private.
+
+## Native search prototype
+
+The `native/` directory contains an optional C++17 Windows search prototype and its tests. It reads existing SQLite indexes to search OneNote pages and indexed attachments or list files for a conversation. The prototype uses ASCII case folding and returns file IDs; continue to use the existing helpers above to search full conversation messages, import sources, and recover original files. See `native/README.md` for build and usage details.
