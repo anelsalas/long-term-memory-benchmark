@@ -228,9 +228,24 @@ Across 256 comparable desktop-imported sections, 3,289 of 3,556 prior
 available file occurrences matched offline file digests within their sections.
 Of these, 3,237 matched at the same page position and 52 elsewhere in the same
 section (50 have a uniquely matching page title); page association needs review. The
-267 unmatched occurrences are images and require review. This is not full
+267 unmatched occurrences are images and require review. An independent
+reader matched all 1,506 nonempty files it returned from 23 affected sections;
+it could not parse one additional affected section. In a separate sample, both
+older readers returned zero-byte image data for unavailable entries. A broader
+independent check of 130 sections with unavailable links found all 4,093 of its
+nonempty file occurrences in the offline index and returned 1,952 empty file
+occurrences. It could not parse six more sections with 81 unavailable links.
+The comparisons are section-level and do not establish link-by-link parity. This is not full
 file verification. Debug and Release CTest both passed 4/4. An experimental
 executable was installed alongside the existing one; a local search returned
 results and one recovered original matched its indexed digest. The installed
 skill notes this optional path. Keep earlier indexes available: the offline
 reader is not a completed or fully verified migration.
+
+A wider independent audit checked 829 sections across the three catalogs:
+page counts matched in all, and all 13,604 nonempty file occurrences matched
+bytes within their sections. It found 214,941 of 215,522 substantial text lines
+ignoring whitespace. Sixteen sections could not be read by the reference
+reader, and 33 larger sections were outside this audit. A separate in-progress
+page-identity comparison uses unique titles or exact normalized text rather
+than assuming the two readers have the same page order.

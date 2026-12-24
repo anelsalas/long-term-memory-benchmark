@@ -14,14 +14,31 @@ Across 256 comparable desktop-imported sections, 3,289 of 3,556 available
 prior file occurrences matched offline digests within the same section; 3,237
 also matched the page position. Of 52 matched elsewhere, 50 had a uniquely
 matching page title, requiring further page-association verification. The other 267 are
-images requiring review. The installed experimental executable returned a
+images requiring review. An independent reader returned 1,506 nonempty files
+across 23 affected sections, all matching offline digests, but could not parse
+one more section. A separate unavailable-image sample returned zero-byte data
+from the older readers as well. The installed experimental executable returned a
 search result and recovered one original matching its indexed digest.
+An independent comparison of 130 sections containing unavailable links found
+all 4,093 nonempty file occurrences by digest within the offline sections;
+the reference returned 1,952 empty occurrences. Six more sections with 81
+unavailable links could not be parsed by that reference reader. These are
+section-level comparisons and do not prove each page link.
 
 Pending: investigate text mismatches and linked-file completeness, including
 external and invalid references. One section is a zero-byte archive entry,
 which caused the truncated-header error. Nine protected sections cannot be read through the current offline
 path. Do not claim complete extraction or replace previous indexes. No import
-process was left running at this checkpoint.
+process was left running at the initial import checkpoint. A later
+page-identity audit was running at the next checkpoint; its private incremental
+report is `onenote-offline-page-audit-20261224.json` in the memory-search
+directory. Check running processes before restarting it.
+
+The wider reference audit (`onenote-offline-audit-20261224.json`, private)
+compared 829 sections: page counts all matched, all 13,604 nonempty reference
+file occurrences matched within sections, and 214,941 of 215,522 substantial
+lines matched ignoring whitespace. Sixteen reference-reader errors and 33
+larger sections remain outside that audit.
 
 Resume: build and test `skills/dumas-memory-search/native`, inspect the three
 private `onenote-offline-cpp-*.sqlite` catalogs under the Dumas memory-search
