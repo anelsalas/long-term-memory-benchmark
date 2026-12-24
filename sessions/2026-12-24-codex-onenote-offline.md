@@ -8,6 +8,9 @@ without recoverable bytes total 2,067 across the catalogs.
 
 Page counts agreed with older indexes in 670 comparable sections. In the main
 catalog, 196,027 of 202,679 normalized, substantial previous-index lines
-occurred in the same section; the other 6,652 need investigation. One section
-had all 139 available file occurrences match previous file digests. These
-checks do not establish complete coverage. Debug and Release tests passed 4/4.
+occurred in the same section, and 6,128 more matched ignoring whitespace; the
+remaining 524 need investigation. Across 256 comparable desktop-imported
+sections, 3,289 of 3,556 prior available file occurrences matched offline
+digests within the same section. The other 267 are images needing review.
+These checks do not establish complete coverage. Debug and Release tests
+passed 4/4.

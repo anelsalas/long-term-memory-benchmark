@@ -7,8 +7,11 @@ indexes. Private indexes and extracted contents are not committed.
 
 Tests: CTest Debug and Release each passed 4/4. Three private catalog imports
 completed with the counts in STATUS.md; 670 comparable section page counts
-matched. A section-level text comparison left 6,652 unmatched prior lines;
-one section's 139 available file occurrences matched previous digests.
+matched. A section-level comparison left 524 unmatched prior lines after
+ignoring whitespace; 6,128 more matched only when whitespace was ignored.
+Across 256 comparable desktop-imported sections, 3,289 of 3,556 available
+prior file occurrences matched offline digests within the same section; the
+other 267 are images requiring review.
 
 Pending: investigate text mismatches and linked-file completeness, including
 external and invalid references; identify why one section has a truncated

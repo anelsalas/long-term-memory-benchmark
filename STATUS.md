@@ -222,8 +222,11 @@ review. Original backups and earlier indexes remain intact.
 
 Page counts matched the earlier indexes for 670 comparable sections. In the
 main catalog, a normalized section-level comparison found 196,027 of 202,679
-earlier nontrivial text lines; 6,652 did not match exactly and require review.
-One section's 139 recoverable file occurrences matched earlier file digests;
-this is not full file verification. Debug and Release CTest both passed 4/4.
+earlier nontrivial text lines; another 6,128 match when whitespace is ignored,
+leaving 524 for review. These are section-level matches, not page-level proof.
+Across 256 comparable desktop-imported sections, 3,289 of 3,556 prior
+available file occurrences matched offline file digests within their sections;
+the 267 unmatched occurrences are images and require review. This is not full
+file verification. Debug and Release CTest both passed 4/4.
 Keep the installed skill and earlier indexes available; the new offline reader
 is experimental, not a completed or fully verified migration.
