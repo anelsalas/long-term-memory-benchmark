@@ -263,7 +263,12 @@ page-identification audit using distinctive matching lines confirmed another
 A constraint-based check and shorter-text pass confirmed all 1,016 previously
 ambiguous reference file occurrences on identified pages, without link
 differences. Together, 19,897 file occurrences matched pages by identity and
-another 1,242 matched by page position. A final identity check of the latter
-is in progress. Sixteen sections remain unavailable to the independent
+another 1,242 matched by page position. A final identity check identified the
+pages for 1,238 of those; the other four are two pairs of duplicate pages
+with matching titles, text and linked bytes, whose distinct identities could
+not be independently distinguished. Across the 862 independently checked
+sections, all 21,139 nonempty reference-file occurrences matched within their
+sections; 2,470 of 340,597 substantial reference text lines did not match
+exactly even ignoring whitespace and need review. Sixteen sections remain unavailable to the independent
 reference reader; nine protected sections and one zero-byte entry were not
 imported.

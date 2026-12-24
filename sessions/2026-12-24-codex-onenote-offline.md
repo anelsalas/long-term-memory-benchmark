@@ -40,5 +40,10 @@ using distinctive page-text lines confirmed 691 further links, leaving 325
 unresolved. Constraint-based and shorter-text checks confirmed all 1,016
 ambiguous reference file occurrences without differences. In total 19,897
 occurrences matched identified pages and 1,242 matched by page position. A
-page-identity cross-check of the latter is running; its private report stores
-only counts and section identifiers.
+page-identity cross-check identified 1,238 of the latter. The other four are
+two pairs of duplicate pages with matching titles, text and linked bytes;
+their separate identities remain ambiguous. Across 862 independently checked
+sections, all 21,139 nonempty reference-file occurrences matched within their
+sections. Of 340,597 substantial reference text lines, 2,470 did not match
+exactly even ignoring whitespace and need review. Private reports store only
+counts and section identifiers.

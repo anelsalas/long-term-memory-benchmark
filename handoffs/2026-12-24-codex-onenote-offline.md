@@ -46,10 +46,17 @@ ambiguous occurrences on identified pages, with no link differences. Its
 private reports are `onenote-offline-constraint-audit-20261224.json` and
 `onenote-offline-shortline-audit-20261224.json`. In total 19,897 occurrences
 matched identified pages and 1,242 matched by page position. A page-identity
-cross-check of the latter is running at this checkpoint; its incremental
-private report is `onenote-offline-equalorder-audit-20261224.json` and its
-temporary driver is `dumas-equalorder-page-audit.py` in the system temp folder.
-Check running processes before restarting it.
+cross-check identified 1,238 of the latter; four are two pairs of duplicate
+pages with matching titles, text and linked bytes but indistinguishable
+individual identities. Its private report is
+`onenote-offline-equalorder-audit-20261224.json`.
+
+Across 862 sections parsed by the independent reference reader, all 21,139
+nonempty reference-file occurrences matched within their sections. Of 340,597
+substantial reference text lines, 2,470 did not match exactly even ignoring
+whitespace and need review. Sixteen other imported sections could not be
+parsed by that reference reader. No audit or import processes were left
+running at this checkpoint.
 
 The wider reference audit (`onenote-offline-audit-20261224.json`, private)
 compared 829 sections: page counts all matched, all 13,604 nonempty reference
