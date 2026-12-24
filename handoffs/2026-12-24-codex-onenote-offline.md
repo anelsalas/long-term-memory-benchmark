@@ -35,10 +35,14 @@ page-identity audit has completed; its private report is
 matched 11,996 file occurrences on uniquely identified pages, left 366 on
 unmatched pages, and found no link differences among mapped pages. Another
 1,242 occurrences matched in sections whose page positions all agreed. A
-memory-limited audit of 33 larger sections is running at this checkpoint. Its
-incremental private report is `onenote-offline-large-audit-20261224.json` and
-its temporary driver is `dumas-large-page-audit.py` in the system temp folder.
-Check running processes before restarting it.
+memory-limited audit of 33 larger sections completed; its private report is
+`onenote-offline-large-audit-20261224.json`. Page counts and all 7,535
+nonempty reference file occurrences matched within sections; 6,885 matched
+identified pages, 650 remained on unmapped pages, and no mapped-page links
+differed. A further distinctive-line page audit is running at this checkpoint.
+Its private incremental report is `onenote-offline-line-audit-20261224.json`
+and its driver is `dumas-line-page-audit.py` in the system temp folder. Check
+running processes before restarting it.
 
 The wider reference audit (`onenote-offline-audit-20261224.json`, private)
 compared 829 sections: page counts all matched, all 13,604 nonempty reference

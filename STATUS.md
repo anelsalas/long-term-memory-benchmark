@@ -253,4 +253,9 @@ finished: 11,996 file occurrences matched their page using a unique title or
 exact normalized text; 366 occurrences were on pages without a confident
 match, and none of the mapped-page links differed. A further 1,242 reference
 file occurrences matched in sections whose page positions all agreed. The
-33 larger sections are being audited separately with a memory limit.
+33 larger sections were audited separately with a memory limit: all page
+counts and all 7,535 nonempty reference file occurrences matched within their
+sections. Unique page title/text matched 6,885 of those to pages; 650 remained
+unmapped, with no link differences on mapped pages. Across these large sections,
+123,186 of 125,075 substantial lines matched ignoring whitespace. An additional
+page-identification audit using distinctive matching lines is in progress.

@@ -33,5 +33,8 @@ page-identity and file-link audit matched 11,996 file occurrences on uniquely
 identified pages, left 366 occurrences on unmatched pages, and found no link
 differences among mapped pages. A further 1,242 file occurrences matched in
 sections whose page positions all agreed. A memory-limited audit of 33 larger
-sections is running at this checkpoint; its private report stores counts and
-section identifiers.
+sections completed: page counts and all 7,535 nonempty reference file
+occurrences matched within their sections; 6,885 matched identified pages and
+650 remain on unmapped pages, with no differences on mapped pages. An audit
+using distinctive page-text lines is running at this checkpoint. Its private
+report stores only counts and section identifiers.
