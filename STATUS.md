@@ -1,3 +1,12 @@
+## OneNote stall investigation — December 23, 2026
+
+A fresh native import of an unattempted section smaller than 1 MB timed out
+after 30 seconds, confirming the desktop interface stall also affects small
+sections. The OneNote application reports a window and appears responsive to
+Windows; its window could not be inspected by the available computer-use tool.
+The two page-count discrepancies remain unresolved, and the older reader also
+represents some titles differently. Previous indexes remain available.
+
 ## Native memory-search migration — December 23, 2026
 
 The C++17 Windows ARM64 skill now imports the ChatGPT ZIP history, catalogs and

@@ -354,3 +354,9 @@ Keep archive and conversation links in private SQLite indexes, verify the source
 identity before merging OCR/PDF text or recovering originals, and use Microsoft
 OneNote Desktop to read copies of sections. Preserve prior indexes and helpers
 while OneNote stalls and page-count discrepancies remain under investigation.
+
+## 2026-12-23: Preserve OneNote session during stall diagnosis
+
+A new small-section import timed out as well. Keep the user's open OneNote
+session and original archives intact while diagnosing its desktop interface;
+size increases alone cannot resolve the observed stall.
