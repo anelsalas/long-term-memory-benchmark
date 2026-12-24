@@ -1,4 +1,6 @@
 #include "search.hpp"
+#include "archive.hpp"
+#include "onenote.hpp"
 #include <winsqlite/winsqlite3.h>
 #include <windows.h>
 #include <iostream>
@@ -30,12 +32,33 @@ int wmain(int argc,wchar_t** argv) {
     try {
         if (argc!=4 && argc!=5) throw std::runtime_error("Usage: dumas-memory-search <mode> <index.sqlite> <query> [attachment-index]");
         auto mode=utf8(argv[1]), path=utf8(argv[2]), query=utf8(argv[3]);
-        if (mode!="onenote" && mode!="attachments" && mode!="related" && mode!="history" && mode!="import-history") throw std::runtime_error("Unknown search mode");
-        if (argc==5 && mode!="history") throw std::runtime_error("Attachment index is supported only for history search");
+        if (mode!="onenote" && mode!="attachments" && mode!="related" && mode!="history" && mode!="import-history" && mode!="open-attachment" && mode!="open-section" && mode!="import-history-zip" && mode!="inspect-onenote" && mode!="import-onenote" && mode!="import-onenote-large" && mode!="native-onenote" && mode!="open-onenote-file" && mode!="catalog-onenote" && mode!="catalog-onenote-package" && mode!="catalog-attachments" && mode!="import-onenote-batch" && mode!="status-onenote" && mode!="verify-onenote" && mode!="merge-attachment-text") throw std::runtime_error("Unknown search mode");
+        if (argc==5 && mode!="history" && mode!="open-attachment" && mode!="open-section" && mode!="open-onenote-file") throw std::runtime_error("Unexpected argument");
+        if ((mode=="open-attachment" || mode=="open-section" || mode=="open-onenote-file") && argc!=5) throw std::runtime_error("Expected ID and output file");
+        if(mode=="inspect-onenote") {auto pages=memory_search::read_onenote_section(std::filesystem::path(argv[2]));size_t files=0;for(const auto& p:pages)files+=p.files.size();std::cout << "{\"pages\":" << pages.size() << ",\"files\":" << files << "}\n";return 0;}
+        if(mode=="catalog-onenote" || mode=="catalog-attachments"){HANDLE h=CreateFileW(argv[2],GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);if(h==INVALID_HANDLE_VALUE)throw std::runtime_error("Choose a new index path");CloseHandle(h);}
         sqlite3* raw=nullptr;
-        int status=sqlite3_open_v2(path.c_str(),&raw,mode=="import-history" ? SQLITE_OPEN_READWRITE|SQLITE_OPEN_CREATE : SQLITE_OPEN_READONLY,nullptr);
+        int flags=(mode=="import-history" || mode=="import-history-zip") ? SQLITE_OPEN_READWRITE|SQLITE_OPEN_CREATE : (mode=="import-onenote" || mode=="import-onenote-large" || mode=="import-onenote-batch" || mode=="catalog-onenote" || mode=="catalog-onenote-package" || mode=="catalog-attachments" || mode=="verify-onenote" || mode=="merge-attachment-text") ? SQLITE_OPEN_READWRITE : SQLITE_OPEN_READONLY;
+        int status=sqlite3_open_v2(path.c_str(),&raw,flags,nullptr);
         std::unique_ptr<sqlite3,decltype(&sqlite3_close)> db(raw,sqlite3_close);
         if (status!=SQLITE_OK) throw std::runtime_error("Cannot open index for reading");
+        if(mode=="merge-attachment-text") {sqlite3* other=nullptr;int rc=sqlite3_open_v2(query.c_str(),&other,SQLITE_OPEN_READONLY,nullptr);std::unique_ptr<sqlite3,decltype(&sqlite3_close)> reference(other,sqlite3_close);if(rc!=SQLITE_OK)throw std::runtime_error("Cannot open reference index");auto count=memory_search::merge_attachment_text(db.get(),reference.get());std::cout << "{\"merged\":" << count << "}\n";return 0;}
+        if(mode=="open-attachment" || mode=="open-section" || mode=="open-onenote-file" || mode=="import-onenote" || mode=="import-onenote-large") {
+            size_t pos=0;auto id=std::stoll(query,&pos);if(pos!=query.size() || id<=0)throw std::runtime_error("Invalid attachment ID");
+            if(mode=="open-attachment")memory_search::recover_attachment(db.get(),id,std::filesystem::path(argv[4]));
+            else if(mode=="open-section")memory_search::recover_onenote_section(db.get(),id,std::filesystem::path(argv[4]));
+            else if(mode=="open-onenote-file")memory_search::recover_native_onenote_file(db.get(),id,std::filesystem::path(argv[4]));
+            else if(mode=="import-onenote")memory_search::import_native_onenote_section(db.get(),id);
+            else {memory_search::OneNoteSession session;memory_search::import_large_onenote_section(db.get(),id,session);}
+            std::cout << ((mode=="import-onenote" || mode=="import-onenote-large")?"{\"status\":\"imported\"}\n":"{\"status\":\"recovered\"}\n");return 0;
+        }
+        if(mode=="catalog-onenote") {auto count=memory_search::catalog_onenote_archive(db.get(),std::filesystem::path(argv[3]));std::cout << "{\"sections\":" << count << "}\n";return 0;}
+        if(mode=="catalog-attachments") {auto count=memory_search::catalog_chat_attachments(db.get(),std::filesystem::path(argv[3]));std::cout << "{\"files\":" << count << "}\n";return 0;}
+        if(mode=="catalog-onenote-package") {size_t pos=0;auto id=std::stoll(query,&pos);if(pos!=query.size()||id<=0)throw std::runtime_error("Invalid package ID");auto count=memory_search::catalog_nested_onenote_package(db.get(),id);std::cout << "{\"sections\":" << count << "}\n";return 0;}
+        if(mode=="import-onenote-batch") {size_t pos=0;auto limit=std::stoll(query,&pos);if(pos!=query.size()||limit<1||limit>10000)throw std::runtime_error("Invalid batch limit");std::unique_ptr<memory_search::OneNoteSession> session;auto result=memory_search::import_onenote_batch(db.get(),static_cast<int>(limit),[&](sqlite3* db,long long id){if(!session)session=std::make_unique<memory_search::OneNoteSession>();try{memory_search::import_native_onenote_section(db,id,*session);}catch(...){session.reset();throw;}},[](const memory_search::OneBatchResult& p){if((p.imported+p.failed)%10==0)std::cerr << "processed=" << p.imported+p.failed << " failed=" << p.failed << '\n';});std::cout << "{\"imported\":" << result.imported << ",\"failed\":" << result.failed << ",\"stopped_early\":" << (result.stopped_early?"true":"false") << "}\n";return 0;}
+        if(mode=="status-onenote") {auto s=memory_search::onenote_native_status(db.get());std::cout << "{\"sections\":" << s.sections << ",\"imported\":" << s.imported << ",\"pages\":" << s.pages << ",\"files\":" << s.files << ",\"unavailable\":" << s.unavailable << ",\"failed\":" << s.failed << ",\"too_large\":" << s.too_large << ",\"pending_packages\":" << s.pending_packages << ",\"review_required\":" << s.review_required << "}\n";return 0;}
+        if(mode=="verify-onenote") {sqlite3* raw_reference=nullptr;auto refpath=utf8(argv[3]);auto result=sqlite3_open_v2(refpath.c_str(),&raw_reference,SQLITE_OPEN_READONLY,nullptr);std::unique_ptr<sqlite3,decltype(&sqlite3_close)> reference(raw_reference,sqlite3_close);if(result!=SQLITE_OK)throw std::runtime_error("Cannot open reference index");auto review=memory_search::verify_native_onenote_reference(db.get(),reference.get());std::cout << "{\"checked\":" << review.checked << ",\"different_page_counts\":" << review.different << "}\n";return 0;}
+        if(mode=="import-history-zip") {memory_search::import_history_archive(db.get(),std::filesystem::path(argv[3]));std::cout << "{\"status\":\"imported\"}\n";return 0;}
         if (mode=="import-history") {
             const std::filesystem::path source(argv[3]);
             if (std::filesystem::file_size(source)>64ULL*1024*1024) throw std::runtime_error("Conversation part exceeds 64 MiB");
@@ -45,7 +68,10 @@ int wmain(int argc,wchar_t** argv) {
             memory_search::import_history(db.get(),data); std::cout << "{\"status\":\"imported\"}\n"; return 0;
         }
         std::cout << '[';
-        if (mode=="onenote") {
+        if (mode=="native-onenote") {
+            auto results=memory_search::search_native_onenote(db.get(),query,50);bool first=true;
+            for(const auto& p:results){if(!first)std::cout << ',';first=false;std::cout << "{\"section_id\":" << p.section_id << ",\"page_id\":" << json(p.page_id) << ",\"title\":" << json(p.title) << ",\"text\":" << json(p.text) << ",\"files\":[";bool ff=true;for(const auto& f:p.files){if(!ff)std::cout << ',';ff=false;std::cout << "{\"id\":" << f.id << ",\"name\":" << json(f.name) << ",\"kind\":" << json(f.kind) << ",\"size\":" << f.size << ",\"available\":" << (f.has_data?"true":"false") << '}';}std::cout << "]}";}
+        } else if (mode=="onenote") {
             auto results=memory_search::onenote(db.get(),query,50);
             bool first=true;
             for (const auto& p:results) {

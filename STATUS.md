@@ -1,3 +1,16 @@
+## Native memory-search migration — December 23, 2026
+
+The C++17 Windows ARM64 skill now imports the ChatGPT ZIP history, catalogs and
+recovers linked original attachments, and catalogs ZIP/CAB OneNote backups. The
+native history contains 22,003 messages; its attachment catalog matches all
+3,209 existing file entries and 2,107 links, and the preserved OCR/PDF text
+matches the existing index. Native OneNote imported 258 of 831 sections; 22
+failed, 31 require the large-section path, and two imported sections differ in
+page count from the previous index. The desktop OneNote reader timed out twice
+on retries. Keep the prior indexes and Python helpers, and investigate the
+OneNote stall and page-count differences before claiming complete coverage.
+Release native CTest passed 3/3 and existing helper tests passed 34/34.
+
 ## Cloud-first memory requirements — November 21, 2026
 
 The [memory architecture](docs/MEMORY-ARCHITECTURE.md) maps human-memory concepts to testable requirements, specifies the three proposed storage comparisons and documents ChatGPT and Claude exports. A native in-memory reference catalog now tests category and person separation, tag replacement, capacity and deletion. Windows ARM64 CTest passed 119/119. This prototype has no cloud or SQLite persistence; cloud configuration, real provider adapters and measured comparisons remain pending.

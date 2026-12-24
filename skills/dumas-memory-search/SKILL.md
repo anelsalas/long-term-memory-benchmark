@@ -38,6 +38,22 @@ The index contains private extracted text. Keep it in a private directory, never
 
 OneNote page search is local and lexical; unusually long page text can be truncated in the index. Report cataloged-but-unparsed sections, notebook packages, errors, and unindexed embedded-file contents honestly. User data and extracted text must stay private.
 
-## Native search prototype
+## Native C++ search and retrieval
 
-The `native/` directory contains an optional C++17 Windows search prototype and its tests. It reads existing SQLite indexes to search OneNote pages and indexed attachments, and can index exported conversation JSON parts. On Windows check the memory-search `bin` directory for the executable and a `history-native-*.sqlite` file for the locally prepared history index. `dumas-memory-search history <history-index> <query> <attachment-index>` returns messages and exact conversation-linked files when the two indexes have matching source identities. The prototype uses ASCII case folding, limits results to 50 messages, and returns file IDs; use the existing helpers above to import OneNote and recover original files. See `native/README.md` for build and usage details.
+Prefer the Windows C++17 executable for indexed chat history, attachment search,
+ZIP extraction, and original-file retrieval. Locate it under the Dumas
+memory-search `bin` directory and use the matching private SQLite indexes and
+original archives. `history <history-index> <query> <attachment-index>` returns
+messages and proven conversation-linked file IDs; `open-attachment` retrieves an
+original to a new private path. For a newly cataloged export, preserve existing
+OCR/PDF text with `merge-attachment-text` only after source/catalog verification.
+New OCR and PDF extraction still use the helpers above.
+
+Native OneNote cataloging, page import, page search and original section/file
+retrieval use the installed Windows OneNote desktop application. Search both
+native and previous OneNote indexes while migration remains incomplete. Check
+`status-onenote` for failures and `verify-onenote` for page-count discrepancies;
+report unavailable embedded files. OneNote can stall, and batch imports should
+be supervised. Use the existing helper for `.7z` wrappers. See `native/README.md`
+for commands, limits and build instructions. Search is lexical and bounded; do
+not claim every format or image is indexed.

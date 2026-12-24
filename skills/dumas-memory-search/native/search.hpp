@@ -10,6 +10,7 @@ struct MessageWithFiles { Message message; std::vector<File> files; bool files_m
 std::vector<Page> onenote(sqlite3* db, const std::string& query, int limit);
 std::vector<File> related(sqlite3* db, const std::string& conversation, int limit);
 std::vector<File> attachments(sqlite3* db, const std::string& query, int limit);
+long long merge_attachment_text(sqlite3* db,sqlite3* reference);
 void import_history(sqlite3* db, const std::string& json);
 std::vector<Message> history(sqlite3* db, const std::string& query, int limit);
 std::vector<MessageWithFiles> history_with_files(sqlite3* db, sqlite3* files_db, const std::string& query, int limit);

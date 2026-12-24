@@ -1,28 +1,66 @@
-# Native search prototype
+# Native memory search
 
-This C++17 Windows ARM64 prototype reads the existing SQLite indexes. It can
-search OneNote page text and linked file names, search indexed ChatGPT file
-names and text, and list files linked to a conversation ID. Queries are lexical;
-case folding is SQLite's built-in ASCII folding, and the result limit is fixed.
+This C++17 Windows implementation stores private indexes in SQLite and searches
+conversation messages, attachment text, and OneNote pages. Searches are lexical,
+use Windows Unicode lowercase matching, and return bounded results. Archive
+imports and file recovery use the original archives; keep them accessible.
 
-Build with CMake and the Windows SDK, then run CTest in a Debug build:
+Build for Windows ARM64 with Visual Studio, CMake and the Windows SDK:
 
 ```
 cmake -S . -B build -A ARM64
-cmake --build build --config Debug
-ctest --test-dir build -C Debug --output-on-failure
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
 ```
 
-The binary accepts `onenote`, `attachments`, `related` or `history`, an index
-path and a query. `import-history <history-index> <conversation-part.json>`
-imports one exported JSON part into SQLite, up to 64 MiB per part. It preserves
-message IDs, roles and creation times and updates repeated message IDs. It does
-not extract JSON parts from ZIP archives itself. When a history index has
-verified `source_meta`, `history <history-index> <query> <attachment-index>`
-adds exact conversation-linked files and refuses mismatched source identities.
-Indexes created by direct `import-history` have no source identity automatically;
-never fabricate that metadata. Its JSON results may contain private data.
+Examples below use `dumas-memory-search` and private paths. JSON output may
+contain personal content. Indexes and extracted originals belong outside the
+repository. Output recovery requires a new file path and refuses to overwrite.
 
-The prototype returns file IDs and does not yet retrieve their original bytes.
-The existing helper remains responsible for opening originals and importing
-OneNote sections. Keep it available until native features have matching tests.
+## Chat history and attachments
+
+```
+dumas-memory-search import-history-zip <history.sqlite> <export.zip>
+dumas-memory-search catalog-attachments <new-files.sqlite> <export.zip>
+dumas-memory-search merge-attachment-text <new-files.sqlite> <previous-files.sqlite>
+dumas-memory-search history <history.sqlite> "search words" <new-files.sqlite>
+dumas-memory-search attachments <new-files.sqlite> "search words"
+dumas-memory-search related <new-files.sqlite> <conversation-id>
+dumas-memory-search open-attachment <new-files.sqlite> <file-id> <new-output>
+```
+
+The optional merge preserves existing OCR and extracted PDF text only when the
+archive identity and complete file catalogs match. New image OCR and PDF text
+extraction still use the existing Python helpers. The history and file indexes
+must identify the same archive before conversation links can be returned.
+Archive staging uses temporary disk space. Originals are verified against the
+recorded archive identity and retrieved without overwriting files.
+
+## OneNote
+
+The desktop OneNote application must be installed. The importer opens a copy of
+each section in a temporary notebook through its Windows interface; it does not
+edit the original. ZIP and CAB-format `.onepkg` backups are supported. A `.7z`
+wrapper still requires the existing helper. Only select archives you own.
+
+```
+dumas-memory-search catalog-onenote <new-notes.sqlite> <backup.zip-or-onepkg>
+dumas-memory-search catalog-onenote-package <notes.sqlite> <package-id>
+dumas-memory-search import-onenote-batch <notes.sqlite> <batch-size>
+dumas-memory-search import-onenote <notes.sqlite> <section-id>
+dumas-memory-search import-onenote-large <notes.sqlite> <section-id>
+dumas-memory-search status-onenote <notes.sqlite> -
+dumas-memory-search verify-onenote <notes.sqlite> <previous-notes.sqlite>
+dumas-memory-search native-onenote <notes.sqlite> "search words"
+dumas-memory-search open-section <notes.sqlite> <section-id> <new-output>
+dumas-memory-search open-onenote-file <notes.sqlite> <file-id> <new-output>
+```
+
+Batch imports resume completed sections and stop after three consecutive errors;
+the OneNote desktop interface can still stall, so supervise long runs. The
+large-section command is experimental and has a 768 MiB section limit. Some
+OneNote embedded objects cannot be recovered; search results flag availability.
+The verification command compares page counts, not page contents. Preserve and
+search the previous indexes alongside the new index until all sections and
+discrepancies are reviewed. Temporary section and package copies can require
+substantial disk space; OneNote can also create its own temporary cache files.

@@ -347,3 +347,10 @@ Join conversation results to file links only after comparing source archive
 path, size and modification time. Index conversation JSON in bounded parts and
 use stable conversation/message IDs for idempotent updates. Preserve the
 existing helper for archive staging and original-file recovery during migration.
+
+## 2026-12-23: Native archive and OneNote migration
+
+Keep archive and conversation links in private SQLite indexes, verify the source
+identity before merging OCR/PDF text or recovering originals, and use Microsoft
+OneNote Desktop to read copies of sections. Preserve prior indexes and helpers
+while OneNote stalls and page-count discrepancies remain under investigation.

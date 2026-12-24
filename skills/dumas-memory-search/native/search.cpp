@@ -1,9 +1,12 @@
 #include "search.hpp"
+#include "unicode.hpp"
 #include <winsqlite/winsqlite3.h>
 #include <memory>
 #include <sstream>
 #include <stdexcept>
 #include "vendor/nlohmann/json.hpp"
+#include <map>
+#include <set>
 
 namespace {
 using Statement = std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)>;
@@ -15,7 +18,7 @@ Statement prepare(sqlite3* db, const std::string& sql) {
 }
 std::string value(sqlite3_stmt* s, int col) {
     auto p = sqlite3_column_text(s, col);
-    return p ? reinterpret_cast<const char*>(p) : "";
+    return p ? std::string(reinterpret_cast<const char*>(p),static_cast<size_t>(sqlite3_column_bytes(s,col))) : std::string();
 }
 void check_step(int status, sqlite3* db) {
     if (status != SQLITE_DONE) throw std::runtime_error(sqlite3_errmsg(db));
@@ -23,6 +26,12 @@ void check_step(int status, sqlite3* db) {
 }
 
 namespace memory_search {
+long long merge_attachment_text(sqlite3* db,sqlite3* reference){
+    if(!db||!reference)throw std::invalid_argument("Both attachment indexes are required");auto a=prepare(db,"SELECT value FROM meta WHERE key=?"),b=prepare(reference,"SELECT value FROM meta WHERE key=?");for(const char* key:{"archive","archive_size","archive_mtime_ns"}){sqlite3_bind_text(a.get(),1,key,-1,SQLITE_STATIC);sqlite3_bind_text(b.get(),1,key,-1,SQLITE_STATIC);if(sqlite3_step(a.get())!=SQLITE_ROW||sqlite3_step(b.get())!=SQLITE_ROW||value(a.get(),0)!=value(b.get(),0))throw std::runtime_error("Attachment indexes have different sources");sqlite3_reset(a.get());sqlite3_clear_bindings(a.get());sqlite3_reset(b.get());sqlite3_clear_bindings(b.get());}
+    struct Row{std::string name,text,status;};using Key=std::pair<std::string,std::string>;std::map<Key,Row> old;auto src=prepare(reference,"SELECT outer_member,inner_member,name,text,text_status FROM files");int state;while((state=sqlite3_step(src.get()))==SQLITE_ROW){Key key{value(src.get(),0),value(src.get(),1)};if(!old.emplace(key,Row{value(src.get(),2),value(src.get(),3),value(src.get(),4)}).second)throw std::runtime_error("Ambiguous reference attachment");}check_step(state,reference);
+    struct Update{long long id;std::string body,status;};std::vector<Update> updates;std::set<Key> seen;auto cur=prepare(db,"SELECT id,outer_member,inner_member,name,text,text_status FROM files");while((state=sqlite3_step(cur.get()))==SQLITE_ROW){Key key{value(cur.get(),1),value(cur.get(),2)};if(!seen.insert(key).second)throw std::runtime_error("Ambiguous attachment index");auto it=old.find(key);if(it==old.end()||it->second.name!=value(cur.get(),3))throw std::runtime_error("Attachment catalogs differ");const auto& row=it->second;bool enriched=row.status=="ocr-indexed"||row.status=="ocr-empty"||row.status=="ocr-failed"||row.status=="pdf-indexed"||row.status=="pdf-empty"||row.status=="pdf-failed";if(enriched && (row.text!=value(cur.get(),4)||row.status!=value(cur.get(),5)))updates.push_back({sqlite3_column_int64(cur.get(),0),row.text,row.status});}check_step(state,db);if(seen.size()!=old.size())throw std::runtime_error("Attachment catalogs differ");cur.reset();
+    if(sqlite3_exec(db,"BEGIN IMMEDIATE",nullptr,nullptr,nullptr)!=SQLITE_OK)throw std::runtime_error("Cannot start attachment merge");try{auto update=prepare(db,"UPDATE files SET text=?,text_status=? WHERE id=?");for(const auto& row:updates){sqlite3_bind_text(update.get(),1,row.body.data(),static_cast<int>(row.body.size()),SQLITE_TRANSIENT);sqlite3_bind_text(update.get(),2,row.status.c_str(),-1,SQLITE_TRANSIENT);sqlite3_bind_int64(update.get(),3,row.id);check_step(sqlite3_step(update.get()),db);sqlite3_reset(update.get());sqlite3_clear_bindings(update.get());}if(sqlite3_exec(db,"COMMIT",nullptr,nullptr,nullptr)!=SQLITE_OK)throw std::runtime_error("Cannot finish attachment merge");}catch(...){sqlite3_exec(db,"ROLLBACK",nullptr,nullptr,nullptr);throw;}return static_cast<long long>(updates.size());
+}
 void import_history(sqlite3* db, const std::string& input) {
     if (!db) throw std::invalid_argument("database is required");
     auto data=nlohmann::json::parse(input);
@@ -67,11 +76,13 @@ void import_history(sqlite3* db, const std::string& input) {
 }
 std::vector<Message> history(sqlite3* db,const std::string& query,int limit) {
     if(!db) throw std::invalid_argument("database is required");
+    auto meta=prepare(db,"SELECT 1 FROM sqlite_master WHERE type='table' AND name='source_meta'");
+    if(sqlite3_step(meta.get())==SQLITE_ROW){auto complete=prepare(db,"SELECT value FROM source_meta WHERE key='complete'");if(sqlite3_step(complete.get())!=SQLITE_ROW || value(complete.get(),0)!="1")throw std::runtime_error("History import is incomplete");}
     if(limit<=0) return {};
-    std::istringstream in(query);std::vector<std::string> words;for(std::string w;in>>w;) words.push_back(w);
+    auto words=query_terms(query);register_unicode_lower(db);
     if(words.empty())return {};
     std::string sql="SELECT conversation_id,message_id,title,role,text,message_time FROM history_messages WHERE 1=1";
-    for(size_t i=0;i<words.size();i++)sql+=" AND instr(lower(title||' '||text),lower(?))>0";
+    for(size_t i=0;i<words.size();i++)sql+=" AND instr(unicode_lower(title||' '||text),unicode_lower(?))>0";
     sql+=" ORDER BY conversation_id,message_id LIMIT ?";
     auto s=prepare(db,sql);int i=1;for(const auto& w:words)sqlite3_bind_text(s.get(),i++,w.c_str(),-1,SQLITE_TRANSIENT);sqlite3_bind_int(s.get(),i,limit);
     std::vector<Message> out;int status;while((status=sqlite3_step(s.get()))==SQLITE_ROW)out.push_back({value(s.get(),0),value(s.get(),1),value(s.get(),2),value(s.get(),3),value(s.get(),4),value(s.get(),5)});
@@ -91,6 +102,8 @@ std::vector<File> related(sqlite3* db, const std::string& conversation, int limi
 }
 std::vector<MessageWithFiles> history_with_files(sqlite3* db,sqlite3* files_db,const std::string& query,int limit) {
     if(!db || !files_db) throw std::invalid_argument("Both databases are required");
+    auto complete=prepare(db,"SELECT value FROM source_meta WHERE key='complete'");
+    if(sqlite3_step(complete.get())!=SQLITE_ROW || value(complete.get(),0)!="1")throw std::runtime_error("History import is incomplete");
     auto a=prepare(db,"SELECT value FROM source_meta WHERE key=?");
     auto b=prepare(files_db,"SELECT value FROM meta WHERE key=?");
     for(const char* key:{"archive","archive_size","archive_mtime_ns"}) {
@@ -109,12 +122,11 @@ std::vector<MessageWithFiles> history_with_files(sqlite3* db,sqlite3* files_db,c
 std::vector<File> attachments(sqlite3* db, const std::string& query, int limit) {
     if (!db) throw std::invalid_argument("database is required");
     if (limit <= 0) return {};
-    std::istringstream input(query); std::vector<std::string> words;
-    for (std::string word; input >> word;) words.push_back(word);
+    auto words=query_terms(query);register_unicode_lower(db);
     if (words.empty()) return {};
     std::string sql="SELECT DISTINCT f.id,f.name FROM files f LEFT JOIN links l ON l.file_id=f.id WHERE 1=1";
     for (size_t i=0; i<words.size(); ++i)
-        sql += " AND instr(lower(coalesce(f.name,'')||' '||coalesce(f.text,'')||' '||coalesce(l.conversation_title,'')),lower(?))>0";
+        sql += " AND instr(unicode_lower(coalesce(f.name,'')||' '||coalesce(f.text,'')||' '||coalesce(l.conversation_title,'')),unicode_lower(?))>0";
     sql += " ORDER BY f.id LIMIT ?";
     auto s=prepare(db,sql); int index=1;
     for (const auto& word:words) {
@@ -129,13 +141,11 @@ std::vector<File> attachments(sqlite3* db, const std::string& query, int limit) 
 std::vector<Page> onenote(sqlite3* db, const std::string& query, int limit) {
     if (!db) throw std::invalid_argument("database is required");
     if (limit <= 0) return {};
-    std::istringstream input(query);
-    std::vector<std::string> words;
-    for (std::string word; input >> word;) words.push_back(word);
+    auto words=query_terms(query);register_unicode_lower(db);
     if (words.empty()) return {};
     std::string sql = "SELECT p.id,s.path,p.title,p.text FROM pages p JOIN sections s ON s.id=p.section_id WHERE 1=1";
     for (size_t i = 0; i < words.size(); ++i)
-        sql += " AND (instr(lower(coalesce(p.title,'')||' '||coalesce(p.text,'')||' '||coalesce(s.path,'')),lower(?))>0 OR p.id IN (SELECT a.page_id FROM attachments a WHERE instr(lower(a.name),lower(?))>0))";
+        sql += " AND (instr(unicode_lower(coalesce(p.title,'')||' '||coalesce(p.text,'')||' '||coalesce(s.path,'')),unicode_lower(?))>0 OR p.id IN (SELECT a.page_id FROM attachments a WHERE instr(unicode_lower(a.name),unicode_lower(?))>0))";
     sql += " ORDER BY p.id LIMIT ?";
     auto statement = prepare(db, sql);
     int parameter = 1;

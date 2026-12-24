@@ -2,8 +2,13 @@
 #include <cassert>
 #include <iostream>
 #include <winsqlite/winsqlite3.h>
+#include <crtdbg.h>
 
 int main() {
+    try {
+#ifdef _DEBUG
+    _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE);_CrtSetReportFile(_CRT_ASSERT,_CRTDBG_FILE_STDERR);
+#endif
     sqlite3* db = nullptr;
     assert(sqlite3_open(":memory:", &db) == SQLITE_OK);
     const char* setup =
@@ -23,6 +28,8 @@ int main() {
     assert(memory_search::onenote(db, "missing", 10).empty());
     assert(memory_search::onenote(db, "drawing.png", 10).size() == 1);
     assert(memory_search::onenote(db, "wheel bicycle", 0).empty());
+    assert(sqlite3_exec(db,"INSERT INTO pages VALUES(5,1,'Caf\xC3\xA9','informaci\xC3\xB3n')",nullptr,nullptr,nullptr)==SQLITE_OK);
+    assert(memory_search::onenote(db,"CAF\xC3\x89, INFORMACI\xC3\x93N!",10).size()==1);
     sqlite3_close(db);
     assert(sqlite3_open(":memory:", &db) == SQLITE_OK);
     setup = "CREATE TABLE files(id INTEGER PRIMARY KEY,name TEXT,text TEXT,text_status TEXT);"
@@ -40,6 +47,16 @@ int main() {
     assert(matched.size() == 1 && matched[0].id == 1);
     assert(sqlite3_exec(db, "INSERT INTO links VALUES(3,'chat-2','bicycle'); INSERT INTO links VALUES(3,'chat-3','pump');", nullptr, nullptr, nullptr) == SQLITE_OK);
     assert(memory_search::attachments(db, "bicycle pump", 20).empty());
+    assert(sqlite3_exec(db,"INSERT INTO files VALUES(4,'caf\xC3\xA9.txt','','indexed')",nullptr,nullptr,nullptr)==SQLITE_OK);
+    assert(memory_search::attachments(db,"CAF\xC3\x89!",20).size()==1);
+    sqlite3* fresh=nullptr;sqlite3* enriched=nullptr;assert(sqlite3_open(":memory:",&fresh)==SQLITE_OK);assert(sqlite3_open(":memory:",&enriched)==SQLITE_OK);
+    const char* structure="CREATE TABLE meta(key TEXT,value TEXT);INSERT INTO meta VALUES('archive','same');INSERT INTO meta VALUES('archive_size','10');INSERT INTO meta VALUES('archive_mtime_ns','20');CREATE TABLE files(id INTEGER PRIMARY KEY,outer_member TEXT,inner_member TEXT,name TEXT,text TEXT,text_status TEXT);";
+    assert(sqlite3_exec(fresh,structure,nullptr,nullptr,nullptr)==SQLITE_OK && sqlite3_exec(enriched,structure,nullptr,nullptr,nullptr)==SQLITE_OK);
+    assert(sqlite3_exec(fresh,"INSERT INTO files VALUES(1,'p.zip','image','image.png','','image-not-indexed')",nullptr,nullptr,nullptr)==SQLITE_OK);
+    assert(sqlite3_exec(enriched,"INSERT INTO files VALUES(7,'p.zip','image','image.png','pump drawing','ocr-indexed')",nullptr,nullptr,nullptr)==SQLITE_OK);
+    assert(memory_search::merge_attachment_text(fresh,enriched)==1);
+    sqlite3_stmt* merged=nullptr;assert(sqlite3_prepare_v2(fresh,"SELECT text,text_status FROM files WHERE id=1",-1,&merged,nullptr)==SQLITE_OK);assert(sqlite3_step(merged)==SQLITE_ROW);assert(std::string(reinterpret_cast<const char*>(sqlite3_column_text(merged,0)))=="pump drawing");assert(std::string(reinterpret_cast<const char*>(sqlite3_column_text(merged,1)))=="ocr-indexed");sqlite3_finalize(merged);
+    assert(sqlite3_exec(enriched,"UPDATE meta SET value='different' WHERE key='archive'",nullptr,nullptr,nullptr)==SQLITE_OK);bool rejected=false;try{memory_search::merge_attachment_text(fresh,enriched);}catch(...){rejected=true;}assert(rejected);sqlite3_close(enriched);sqlite3_close(fresh);
     sqlite3_close(db);
     assert(sqlite3_open(":memory:", &db) == SQLITE_OK);
     memory_search::import_history(db, R"([{"id":"chat-1","title":"Bike","mapping":{"node-1":{"message":{"id":"msg-1","create_time":1234.5,"author":{"role":"user"},"content":{"parts":["wheel size 700"]}}}}}])");
@@ -47,16 +64,23 @@ int main() {
     assert(messages.size()==1 && messages[0].conversation_id=="chat-1" && messages[0].message_id=="msg-1");
     assert(messages[0].role=="user" && messages[0].text=="wheel size 700");
     assert(messages[0].message_time=="1234.5");
+    memory_search::import_history(db,R"([{"id":"chat-2","title":"Caf\u00e9","mapping":{"n":{"message":{"id":"m","content":{"parts":["informaci\u00f3n"]}}}}}])");
+    assert(memory_search::history(db,"CAF\xC3\x89, INFORMACI\xC3\x93N!",10).size()==1);
     memory_search::import_history(db, R"([{"id":"chat-1","title":"Bike","mapping":{"node-1":{"message":{"id":"msg-1","author":{"role":"user"},"content":{"parts":["wheel size 700"]}}}}}])");
     assert(memory_search::history(db,"wheel",20).size()==1);
-    assert(sqlite3_exec(db,"CREATE TABLE source_meta(key TEXT,value TEXT); INSERT INTO source_meta VALUES('archive','example'); INSERT INTO source_meta VALUES('archive_size','10'); INSERT INTO source_meta VALUES('archive_mtime_ns','20');",nullptr,nullptr,nullptr)==SQLITE_OK);
+    assert(sqlite3_exec(db,"CREATE TABLE source_meta(key TEXT,value TEXT); INSERT INTO source_meta VALUES('archive','example'); INSERT INTO source_meta VALUES('archive_size','10'); INSERT INTO source_meta VALUES('archive_mtime_ns','20'); INSERT INTO source_meta VALUES('complete','1');",nullptr,nullptr,nullptr)==SQLITE_OK);
     sqlite3* link_db=nullptr;assert(sqlite3_open(":memory:",&link_db)==SQLITE_OK);
     assert(sqlite3_exec(link_db,"CREATE TABLE files(id INTEGER,name TEXT); CREATE TABLE links(file_id INTEGER,conversation_id TEXT); CREATE TABLE meta(key TEXT,value TEXT); INSERT INTO meta VALUES('archive','example'); INSERT INTO meta VALUES('archive_size','10'); INSERT INTO meta VALUES('archive_mtime_ns','20'); INSERT INTO files VALUES(9,'diagram.png'); INSERT INTO links VALUES(9,'chat-1');",nullptr,nullptr,nullptr)==SQLITE_OK);
     auto with_files=memory_search::history_with_files(db,link_db,"wheel",20);
     assert(with_files.size()==1 && with_files[0].files.size()==1 && with_files[0].files[0].id==9);
+    assert(sqlite3_exec(db,"UPDATE source_meta SET value='0' WHERE key='complete'",nullptr,nullptr,nullptr)==SQLITE_OK);
+    bool incomplete_refused=false;try {memory_search::history_with_files(db,link_db,"wheel",20);} catch(const std::exception&) {incomplete_refused=true;} assert(incomplete_refused);
+    incomplete_refused=false;try {memory_search::history(db,"wheel",20);} catch(const std::exception&) {incomplete_refused=true;} assert(incomplete_refused);
+    assert(sqlite3_exec(db,"UPDATE source_meta SET value='1' WHERE key='complete'",nullptr,nullptr,nullptr)==SQLITE_OK);
     assert(sqlite3_exec(link_db,"UPDATE meta SET value='other' WHERE key='archive'",nullptr,nullptr,nullptr)==SQLITE_OK);
     bool refused=false;try {memory_search::history_with_files(db,link_db,"wheel",20);} catch(const std::exception&) {refused=true;} assert(refused);
     sqlite3_close(link_db);
     sqlite3_close(db);
     std::cout << "OneNote search and source-linked attachments: passed\n";
+    }catch(const std::exception& e){std::cerr << "Unexpected test error: " << e.what() << '\n';return 1;}
 }
