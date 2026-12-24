@@ -1,3 +1,11 @@
+## Offline OneStore traversal — December 23, 2026
+
+The C++ reader now interprets committed transaction counts, follows bounded
+node-list references and traverses the list tree offline. Debug CTest passed 4/4;
+the traversal passed on six extracted backup sections. Revision replay, page
+text, embedded file payloads and comprehensive verification remain unfinished.
+The existing indexes and importer remain unchanged.
+
 ## Offline OneStore foundation — December 23, 2026
 
 Added a C++17 offline OneStore fragment and bounded node reader with tests for

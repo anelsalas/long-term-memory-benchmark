@@ -374,3 +374,9 @@ Use test-driven C++ fragment and node parsing with explicit boundaries and
 cycle rejection. Node parsing accepts a committed count; transaction-log
 interpretation is still required before using it for real page reconstruction.
 Do not replace existing indexes until page and file payload parity is verified.
+
+## 2026-12-23: Respect committed OneStore transaction counts
+
+Stop reading list fragments once the committed node count has been reached;
+following unused references can misread incomplete transactions. Reject invalid
+bounds and missing counts. Further revision and property parsing is required.

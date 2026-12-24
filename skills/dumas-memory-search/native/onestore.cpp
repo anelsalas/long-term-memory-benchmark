@@ -42,4 +42,53 @@ std::vector<OneStoreNode> read_onestore_nodes(const std::vector<std::uint8_t>& d
     }
     return nodes;
 }
+std::vector<OneStoreNode> read_committed_onestore_nodes(const std::vector<std::uint8_t>& data,OneStoreSpan current,std::uint32_t committed_count) {
+    std::vector<OneStoreNode> result;std::set<std::uint64_t> seen;std::uint64_t list=0;std::uint32_t sequence=0;
+    while(result.size()<committed_count) {
+        if(current.size<36 || current.offset>data.size() || current.size>data.size()-current.offset || !seen.insert(current.offset).second)throw std::runtime_error("Invalid OneStore fragment chain");
+        auto id=get(data,current.offset+8,4);if(id<16 || (sequence && id!=list) || get(data,current.offset+12,4)!=sequence)throw std::runtime_error("Invalid OneStore fragment sequence");list=id;++sequence;
+        auto nodes=read_onestore_nodes(data,current,committed_count-static_cast<std::uint32_t>(result.size()));result.insert(result.end(),nodes.begin(),nodes.end());
+        if(result.size()==committed_count)break;
+        const auto tail=current.offset+current.size-20;auto next=get(data,tail,8),size=get(data,tail+8,4);
+        if(next==std::numeric_limits<std::uint64_t>::max() && size==0)throw std::runtime_error("Missing committed OneStore nodes");
+        current={next,static_cast<std::uint32_t>(size)};
+    }
+    return result;
+}
+std::map<std::uint32_t,std::uint32_t> read_onestore_transactions(const std::vector<std::uint8_t>& data,OneStoreSpan current,std::uint32_t count) {
+    std::map<std::uint32_t,std::uint32_t> committed,pending;std::set<std::uint64_t> seen;std::uint32_t completed=0;
+    while(completed<count) {
+        if(current.size<12 || current.offset>data.size() || current.size>data.size()-current.offset || !seen.insert(current.offset).second)throw std::runtime_error("Invalid OneStore transaction log");
+        const auto end=current.offset+current.size-12;
+        for(auto pos=current.offset;pos<=end && end-pos>=8;pos+=8) {
+            auto id=static_cast<std::uint32_t>(get(data,pos,4)),value=static_cast<std::uint32_t>(get(data,pos+4,4));
+            if(id==1){for(const auto& entry:pending)committed[entry.first]=entry.second;pending.clear();if(++completed==count)return committed;}
+            else {if(id<16)throw std::runtime_error("Invalid OneStore transaction entry");pending[id]=value;}
+        }
+        auto next=get(data,end,8),size=get(data,end+8,4);current={next,static_cast<std::uint32_t>(size)};
+    }
+    return committed;
+}
+OneStoreSpan read_onestore_reference(const std::vector<std::uint8_t>& data,OneStoreNode node) {
+    if(node.size<4 || node.offset>data.size() || node.size>data.size()-node.offset)throw std::runtime_error("Invalid OneStore node bounds");
+    auto header=static_cast<std::uint32_t>(get(data,node.offset,4));auto base=(header>>27)&15,stp=(header>>23)&3,cb=(header>>25)&3;
+    if((header&0x3ff)!=node.id || ((header>>10)&0x1fff)!=node.size || (base!=1 && base!=2))throw std::runtime_error("OneStore node has no reference");
+    const unsigned stp_bytes[]={8,4,2,4},cb_bytes[]={4,8,1,2};auto needed=4+stp_bytes[stp]+cb_bytes[cb];if(needed>node.size)throw std::runtime_error("Truncated OneStore node reference");
+    auto offset=get(data,node.offset+4,stp_bytes[stp]),size=get(data,node.offset+4+stp_bytes[stp],cb_bytes[cb]);
+    if(stp>=2)offset*=8;if(cb>=2)size*=8;
+    if(offset>data.size() || size>data.size()-offset || size>std::numeric_limits<std::uint32_t>::max())throw std::runtime_error("OneStore reference out of bounds");
+    return {offset,static_cast<std::uint32_t>(size)};
+}
+std::vector<OneStoreList> read_onestore_tree(const std::vector<std::uint8_t>& data,OneStoreSpan first,const std::map<std::uint32_t,std::uint32_t>& committed) {
+    std::vector<OneStoreList> result;std::vector<OneStoreSpan> todo{first};std::map<std::uint64_t,std::uint32_t> seen;
+    while(!todo.empty()) {
+        auto current=todo.back();todo.pop_back();auto it=seen.find(current.offset);if(it!=seen.end()){if(it->second!=current.size)throw std::runtime_error("Conflicting OneStore list references");continue;}seen[current.offset]=current.size;
+        if(current.size<36 || current.offset>data.size() || current.size>data.size()-current.offset)throw std::runtime_error("Invalid OneStore list reference");
+        auto id=static_cast<std::uint32_t>(get(data,current.offset+8,4));auto count=committed.find(id);if(count==committed.end())throw std::runtime_error("Missing OneStore committed count");
+        auto nodes=read_committed_onestore_nodes(data,current,count->second);
+        for(auto node:nodes){auto header=get(data,node.offset,4);if(((header>>27)&15)==2)todo.push_back(read_onestore_reference(data,node));}
+        result.push_back({id,current,std::move(nodes)});
+    }
+    return result;
+}
 }
