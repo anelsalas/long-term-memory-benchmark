@@ -210,3 +210,20 @@ searches message text, roles, IDs and times. A local private index contains
 an end-to-end local query returned 50 messages in 170 ms. CTest passed 1/1.
 Archive staging still uses Python, and native OneNote import and original-file
 recovery remain pending. The existing skill continues to support those tasks.
+
+## Offline native OneNote reader — December 24, 2026
+
+The experimental C++ reader reconstructs active pages and linked embedded
+files without the desktop application. Across three separate local catalogs,
+it imported 822/831, 48/49 and 8/8 sections. Nine failures reported protected
+content and one a truncated header. The indexes contain 2,067 file records
+without recovered bytes; these include invalid or external references and need
+review. Original backups and earlier indexes remain intact.
+
+Page counts matched the earlier indexes for 670 comparable sections. In the
+main catalog, a normalized section-level comparison found 196,027 of 202,679
+earlier nontrivial text lines; 6,652 did not match exactly and require review.
+One section's 139 recoverable file occurrences matched earlier file digests;
+this is not full file verification. Debug and Release CTest both passed 4/4.
+Keep the installed skill and earlier indexes available; the new offline reader
+is experimental, not a completed or fully verified migration.

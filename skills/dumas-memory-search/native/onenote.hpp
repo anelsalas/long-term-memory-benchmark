@@ -5,6 +5,7 @@
 #include <functional>
 #include <stdexcept>
 #include <memory>
+#include <cstdint>
 struct sqlite3;
 namespace memory_search {
 struct OneNoteNotReady : std::runtime_error {OneNoteNotReady():std::runtime_error("OneNote section is still loading") {}};
@@ -37,10 +38,12 @@ void import_native_onenote_section(sqlite3* db,long long section_id);
 void import_native_onenote_section(sqlite3* db,long long section_id,OneNoteSession& session);
 void import_large_onenote_section(sqlite3* db,long long section_id,OneNoteSession& session);
 void recover_native_onenote_file(sqlite3* db,long long file_id,const std::filesystem::path& output);
+void import_offline_onenote_section(sqlite3* db,long long section_id);
+void recover_offline_onenote_file(sqlite3* db,long long file_id,const std::filesystem::path& output);
 struct OneBatchResult {long long imported=0,failed=0;bool stopped_early=false;};
 struct OneNativeStatus {long long sections=0,imported=0,pages=0,files=0,unavailable=0,failed=0,too_large=0,pending_packages=0,review_required=0;};
 struct OneReferenceResult {long long checked=0,different=0;};
-OneBatchResult import_onenote_batch(sqlite3* db,int limit,const std::function<void(sqlite3*,long long)>& worker,const std::function<void(const OneBatchResult&)>& progress={});
+OneBatchResult import_onenote_batch(sqlite3* db,int limit,const std::function<void(sqlite3*,long long)>& worker,const std::function<void(const OneBatchResult&)>& progress={},std::uint64_t max_bytes=64ULL*1024*1024);
 OneNativeStatus onenote_native_status(sqlite3* db);
 OneReferenceResult verify_native_onenote_reference(sqlite3* db,sqlite3* reference);
 }

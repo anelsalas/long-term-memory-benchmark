@@ -41,6 +41,7 @@ int main(){
     assert(first.imported==1 && first.failed==1);
     auto second=memory_search::import_onenote_batch(jobs,10,[&](sqlite3* target,long long id){memory_search::store_onenote_section(target,id,{page});});
     assert(second.imported==1 && second.failed==0);auto status=memory_search::onenote_native_status(jobs);assert(status.imported==2 && status.pages==2 && status.files==4 && status.too_large==1 && status.failed==0);
+    auto large=memory_search::import_onenote_batch(jobs,10,[&](sqlite3* target,long long id){memory_search::store_onenote_section(target,id,{page});},{},768ULL*1024*1024);assert(large.imported==1 && large.failed==0);
     assert(sqlite3_exec(jobs,"CREATE TABLE meta(key TEXT,value TEXT);INSERT INTO meta VALUES('archive','same');INSERT INTO meta VALUES('archive_size','10');INSERT INTO meta VALUES('archive_mtime_ns','20');",nullptr,nullptr,nullptr)==SQLITE_OK);
     sqlite3* reference=nullptr;assert(sqlite3_open(":memory:",&reference)==SQLITE_OK);
     assert(sqlite3_exec(reference,"CREATE TABLE meta(key TEXT,value TEXT);INSERT INTO meta VALUES('archive','same');INSERT INTO meta VALUES('archive_size','10');INSERT INTO meta VALUES('archive_mtime_ns','20');CREATE TABLE sections(id INTEGER,path TEXT,status TEXT);INSERT INTO sections VALUES(11,'one.one','parsed');INSERT INTO sections VALUES(12,'two.one','parsed');CREATE TABLE pages(section_id INTEGER);INSERT INTO pages VALUES(11);INSERT INTO pages VALUES(12);INSERT INTO pages VALUES(12);",nullptr,nullptr,nullptr)==SQLITE_OK);

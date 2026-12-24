@@ -387,3 +387,12 @@ Decode bounded object property streams and file payloads locally in C++; accept
 the observed padded transaction-log layout only when the standard reference is
 invalid and the alternate is in bounds. Match payload digests to previous
 indexes as an intermediate check, retaining unresolved revision differences.
+
+## 2026-12-24: Keep offline OneNote extraction separate until verified
+
+Reconstruct active revision graphs and page-linked files in C++ into new,
+private indexes. Preserve original backups and existing indexes; page-count
+agreement alone is not content or attachment parity. Report protected sections,
+truncated inputs and unavailable file references rather than treating them as
+successful recoveries. Maintain the desktop and earlier helper paths while
+the nonmatching text and file links are investigated.

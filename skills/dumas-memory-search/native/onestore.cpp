@@ -25,12 +25,13 @@ std::vector<OneStoreSpan> read_onestore_fragments(const std::vector<std::uint8_t
     }
     return result;
 }
-std::vector<OneStoreSpan> read_onestore_root(const std::vector<std::uint8_t>& data) {
+OneStoreHeader read_onestore_header(const std::vector<std::uint8_t>& data) {
     constexpr std::uint8_t signature[]={0xE4,0x52,0x5C,0x7B,0x8C,0xD8,0xA7,0x4D,0xAE,0xB1,0x53,0x78,0xD0,0x29,0x96,0xD3};
     if(data.size()<1024)throw std::runtime_error("Truncated OneNote header");
     for(std::size_t i=0;i<sizeof(signature);++i)if(data[i]!=signature[i])throw std::runtime_error("Unsupported OneNote file type");
-    return read_onestore_fragments(data,{get(data,0xAC,8),static_cast<std::uint32_t>(get(data,0xB4,4))});
+    return {{get(data,0xAC,8),static_cast<std::uint32_t>(get(data,0xB4,4))},{get(data,0xA0,8),static_cast<std::uint32_t>(get(data,0xA8,4))},static_cast<std::uint32_t>(get(data,0x60,4))};
 }
+std::vector<OneStoreSpan> read_onestore_root(const std::vector<std::uint8_t>& data) {return read_onestore_fragments(data,read_onestore_header(data).root);}
 std::vector<OneStoreNode> read_onestore_nodes(const std::vector<std::uint8_t>& data,OneStoreSpan fragment,std::uint32_t committed_count) {
     if(fragment.size<36 || fragment.offset>data.size() || fragment.size>data.size()-fragment.offset)throw std::runtime_error("Invalid OneStore fragment bounds");
     if(get(data,fragment.offset,8)!=0xA4567AB1F5F7F4C4ULL || get(data,fragment.offset+fragment.size-8,8)!=0x8BC215C38233BA4BULL)throw std::runtime_error("Invalid OneStore fragment");
@@ -83,14 +84,14 @@ OneStoreSpan read_onestore_reference(const std::vector<std::uint8_t>& data,OneSt
     return {offset,static_cast<std::uint32_t>(size)};
 }
 std::vector<OneStoreList> read_onestore_tree(const std::vector<std::uint8_t>& data,OneStoreSpan first,const std::map<std::uint32_t,std::uint32_t>& committed) {
-    std::vector<OneStoreList> result;std::vector<OneStoreSpan> todo{first};std::map<std::uint64_t,std::uint32_t> seen;
+    struct Pending{OneStoreSpan span;OneStoreEdge parent;bool has_parent;};std::vector<OneStoreList> result;std::vector<Pending> todo{{first,{},false}};std::map<std::uint64_t,std::size_t> seen;
     while(!todo.empty()) {
-        auto current=todo.back();todo.pop_back();auto it=seen.find(current.offset);if(it!=seen.end()){if(it->second!=current.size)throw std::runtime_error("Conflicting OneStore list references");continue;}seen[current.offset]=current.size;
+        auto pending=todo.back();todo.pop_back();auto current=pending.span;auto it=seen.find(current.offset);if(it!=seen.end()){auto& known=result.at(it->second);if(known.fragment.size!=current.size)throw std::runtime_error("Conflicting OneStore list references");if(pending.has_parent)known.parents.push_back(pending.parent);continue;}seen[current.offset]=result.size();
         if(current.size<36 || current.offset>data.size() || current.size>data.size()-current.offset)throw std::runtime_error("Invalid OneStore list reference");
         auto id=static_cast<std::uint32_t>(get(data,current.offset+8,4));auto count=committed.find(id);if(count==committed.end())throw std::runtime_error("Missing OneStore committed count");
         auto nodes=read_committed_onestore_nodes(data,current,count->second);
-        for(auto node:nodes){auto header=get(data,node.offset,4);if(((header>>27)&15)==2)todo.push_back(read_onestore_reference(data,node));}
-        result.push_back({id,current,std::move(nodes)});
+        for(auto node:nodes){auto header=get(data,node.offset,4);if(((header>>27)&15)==2)todo.push_back({read_onestore_reference(data,node),{current.offset,node.offset},true});}
+        result.push_back({id,current,std::move(nodes),{}});if(pending.has_parent)result.back().parents.push_back(pending.parent);
     }
     return result;
 }

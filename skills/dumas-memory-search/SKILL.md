@@ -49,9 +49,12 @@ original to a new private path. For a newly cataloged export, preserve existing
 OCR/PDF text with `merge-attachment-text` only after source/catalog verification.
 New OCR and PDF extraction still use the helpers above.
 
-Native OneNote cataloging, page import, page search and original section/file
-retrieval use the installed Windows OneNote desktop application. Search both
-native and previous OneNote indexes while migration remains incomplete. Check
+An experimental native OneNote importer also reads supported sections offline,
+without OneNote sign-in; use `import-onenote-offline-batch` and retrieve files
+from its indexes with `open-onenote-offline`. It reports protected or malformed
+sections and unavailable file links; its coverage is still being validated.
+The older native importer uses the Windows OneNote desktop application. Search
+both native and previous OneNote indexes while migration remains incomplete. Check
 `status-onenote` for failures and `verify-onenote` for page-count discrepancies;
 report unavailable embedded files. OneNote can stall, and batch imports should
 be supervised. Use the existing helper for `.7z` wrappers. See `native/README.md`

@@ -38,6 +38,25 @@ recorded archive identity and retrieved without overwriting files.
 
 ## OneNote
 
+An experimental offline C++ reader can import supported sections without
+opening OneNote or signing in. Use a separate catalog and keep older indexes:
+
+```
+dumas-memory-search import-onenote-offline-batch <notes.sqlite> <batch-size>
+dumas-memory-search import-onenote-offline <notes.sqlite> <section-id>
+dumas-memory-search native-onenote <notes.sqlite> "search words"
+dumas-memory-search open-onenote-offline <notes.sqlite> <file-id> <new-output>
+```
+
+Catalog the backup first using the commands below. The offline batch skips
+completed sections and stops after three consecutive errors. Protected content
+and unsupported structures are reported as failures; unavailable embedded
+files remain linked but cannot be recovered. A successful import does not
+guarantee complete text or file recovery: compare against existing indexes and
+review differences. Do not delete the backups or prior indexes.
+
+The alternative desktop importer is described below.
+
 The desktop OneNote application must be installed. The importer opens a copy of
 each section in a temporary notebook through its Windows interface; it does not
 edit the original. ZIP and CAB-format `.onepkg` backups are supported. A `.7z`
