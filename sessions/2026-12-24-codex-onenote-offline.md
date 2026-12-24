@@ -36,5 +36,9 @@ sections whose page positions all agreed. A memory-limited audit of 33 larger
 sections completed: page counts and all 7,535 nonempty reference file
 occurrences matched within their sections; 6,885 matched identified pages and
 650 remain on unmapped pages, with no differences on mapped pages. An audit
-using distinctive page-text lines is running at this checkpoint. Its private
-report stores only counts and section identifiers.
+using distinctive page-text lines confirmed 691 further links, leaving 325
+unresolved. Constraint-based and shorter-text checks confirmed all 1,016
+ambiguous reference file occurrences without differences. In total 19,897
+occurrences matched identified pages and 1,242 matched by page position. A
+page-identity cross-check of the latter is running; its private report stores
+only counts and section identifiers.

@@ -39,10 +39,17 @@ memory-limited audit of 33 larger sections completed; its private report is
 `onenote-offline-large-audit-20261224.json`. Page counts and all 7,535
 nonempty reference file occurrences matched within sections; 6,885 matched
 identified pages, 650 remained on unmapped pages, and no mapped-page links
-differed. A further distinctive-line page audit is running at this checkpoint.
-Its private incremental report is `onenote-offline-line-audit-20261224.json`
-and its driver is `dumas-line-page-audit.py` in the system temp folder. Check
-running processes before restarting it.
+differed. A distinctive-line page audit confirmed another 691 links, leaving
+325 unresolved. Its private report is `onenote-offline-line-audit-20261224.json`.
+A constraint-based and shorter-text audit confirmed all 1,016 previously
+ambiguous occurrences on identified pages, with no link differences. Its
+private reports are `onenote-offline-constraint-audit-20261224.json` and
+`onenote-offline-shortline-audit-20261224.json`. In total 19,897 occurrences
+matched identified pages and 1,242 matched by page position. A page-identity
+cross-check of the latter is running at this checkpoint; its incremental
+private report is `onenote-offline-equalorder-audit-20261224.json` and its
+temporary driver is `dumas-equalorder-page-audit.py` in the system temp folder.
+Check running processes before restarting it.
 
 The wider reference audit (`onenote-offline-audit-20261224.json`, private)
 compared 829 sections: page counts all matched, all 13,604 nonempty reference

@@ -258,4 +258,12 @@ counts and all 7,535 nonempty reference file occurrences matched within their
 sections. Unique page title/text matched 6,885 of those to pages; 650 remained
 unmapped, with no link differences on mapped pages. Across these large sections,
 123,186 of 125,075 substantial lines matched ignoring whitespace. An additional
-page-identification audit using distinctive matching lines is in progress.
+page-identification audit using distinctive matching lines confirmed another
+691 links, leaving 325 unresolved and no differing links in those matches.
+A constraint-based check and shorter-text pass confirmed all 1,016 previously
+ambiguous reference file occurrences on identified pages, without link
+differences. Together, 19,897 file occurrences matched pages by identity and
+another 1,242 matched by page position. A final identity check of the latter
+is in progress. Sixteen sections remain unavailable to the independent
+reference reader; nine protected sections and one zero-byte entry were not
+imported.
