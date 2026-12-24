@@ -65,7 +65,10 @@ std::map<std::uint32_t,std::uint32_t> read_onestore_transactions(const std::vect
             if(id==1){for(const auto& entry:pending)committed[entry.first]=entry.second;pending.clear();if(++completed==count)return committed;}
             else {if(id<16)throw std::runtime_error("Invalid OneStore transaction entry");pending[id]=value;}
         }
-        auto next=get(data,end,8),size=get(data,end+8,4);current={next,static_cast<std::uint32_t>(size)};
+        auto next=get(data,end,8),size=get(data,end+8,4);
+        auto valid=[&](std::uint64_t offset,std::uint64_t bytes){return bytes>=12 && bytes<=std::numeric_limits<std::uint32_t>::max() && offset<=data.size() && bytes<=data.size()-offset;};
+        if(!valid(next,size) && current.size>=16 && get(data,current.offset+current.size-4,4)==0){auto padded=end-4;auto alt=get(data,padded,8),alt_size=get(data,padded+8,4);if(valid(alt,alt_size)){next=alt;size=alt_size;}}
+        current={next,static_cast<std::uint32_t>(size)};
     }
     return committed;
 }
@@ -90,5 +93,12 @@ std::vector<OneStoreList> read_onestore_tree(const std::vector<std::uint8_t>& da
         result.push_back({id,current,std::move(nodes)});
     }
     return result;
+}
+std::vector<std::uint8_t> read_onestore_filedata(const std::vector<std::uint8_t>& data,OneStoreSpan span){
+    static constexpr std::uint8_t head[]={0xe7,0x16,0xe3,0xbd,0x65,0x26,0x11,0x45,0xa4,0xc4,0x8d,0x4d,0x0b,0x7a,0x9e,0xac};
+    static constexpr std::uint8_t foot[]={0x22,0xa7,0xfb,0x71,0x79,0x0f,0x0b,0x4a,0xbb,0x13,0x89,0x92,0x56,0x42,0x6b,0x24};
+    if(span.size<52 || span.offset>data.size() || span.size>data.size()-span.offset)throw std::runtime_error("Invalid OneStore file data bounds");
+    for(unsigned i=0;i<16;++i)if(data[static_cast<std::size_t>(span.offset+i)]!=head[i] || data[static_cast<std::size_t>(span.offset+span.size-16+i)]!=foot[i])throw std::runtime_error("Invalid OneStore file data marker");
+    auto length=get(data,span.offset+16,8);if(length>span.size-52 || span.size-52-length>7)throw std::runtime_error("Invalid OneStore file data length");auto begin=data.begin()+static_cast<std::size_t>(span.offset+36);return {begin,begin+static_cast<std::size_t>(length)};
 }
 }

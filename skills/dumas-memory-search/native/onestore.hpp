@@ -13,4 +13,5 @@ std::vector<OneStoreNode> read_committed_onestore_nodes(const std::vector<std::u
 std::map<std::uint32_t,std::uint32_t> read_onestore_transactions(const std::vector<std::uint8_t>& bytes, OneStoreSpan first, std::uint32_t transaction_count);
 OneStoreSpan read_onestore_reference(const std::vector<std::uint8_t>& bytes, OneStoreNode node);
 std::vector<OneStoreList> read_onestore_tree(const std::vector<std::uint8_t>& bytes, OneStoreSpan first, const std::map<std::uint32_t,std::uint32_t>& committed);
+std::vector<std::uint8_t> read_onestore_filedata(const std::vector<std::uint8_t>& bytes,OneStoreSpan span);
 }

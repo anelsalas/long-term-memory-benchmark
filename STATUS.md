@@ -1,3 +1,14 @@
+## Offline OneNote object decoding — December 23, 2026
+
+Added test-first C++ decoders for object property streams, declarations,
+UTF-16 rich text and embedded file payloads. On one real section, all 139
+recovered payloads matched previously indexed file digests; two other sections
+had five unmatched recovered payloads each and need revision review. Another
+section required padded transaction-log references, now covered by a test.
+Debug and Release CTest passed 4/4. Page reconstruction, revision selection,
+file-to-page links and full backup coverage remain unfinished. The new code
+is not yet wired to production import; existing indexes remain available.
+
 ## Offline OneStore traversal — December 23, 2026
 
 The C++ reader now interprets committed transaction counts, follows bounded

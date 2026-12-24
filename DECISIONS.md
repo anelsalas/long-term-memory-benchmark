@@ -380,3 +380,10 @@ Do not replace existing indexes until page and file payload parity is verified.
 Stop reading list fragments once the committed node count has been reached;
 following unused references can misread incomplete transactions. Reject invalid
 bounds and missing counts. Further revision and property parsing is required.
+
+## 2026-12-23: Decode offline objects and validate file bytes
+
+Decode bounded object property streams and file payloads locally in C++; accept
+the observed padded transaction-log layout only when the standard reference is
+invalid and the alternate is in bounds. Match payload digests to previous
+indexes as an intermediate check, retaining unresolved revision differences.
