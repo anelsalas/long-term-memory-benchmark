@@ -1,3 +1,12 @@
+## Offline OneNote reader investigation — December 23, 2026
+
+The original offline OneNote indexes contain 4,066 pages and 14,811 attachment
+records across three backups; all attachment records have a page reference.
+The native ZIP/CAB extractor recovered a previously unattempted section, but
+the candidate C++ binary parser timed out on it. These counts do not establish
+that linked file bytes are recoverable or that every page was indexed. A direct
+C++ OneNote reader remains unfinished; preserve the existing offline indexes.
+
 ## OneNote stall investigation — December 23, 2026
 
 A fresh native import of an unattempted section smaller than 1 MB timed out

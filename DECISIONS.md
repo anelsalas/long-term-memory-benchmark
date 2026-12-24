@@ -360,3 +360,10 @@ while OneNote stalls and page-count discrepancies remain under investigation.
 A new small-section import timed out as well. Keep the user's open OneNote
 session and original archives intact while diagnosing its desktop interface;
 size increases alone cannot resolve the observed stall.
+
+## 2026-12-23: Require offline OneNote parsing coverage
+
+The user requires direct local C++ parsing without OneNote sign-in. Do not
+replace the existing indexes with an unverified parser: a candidate C++ reader
+timed out on a locally extracted section. Validate page and original attachment
+bytes and references, and report unavailable and protected data explicitly.
