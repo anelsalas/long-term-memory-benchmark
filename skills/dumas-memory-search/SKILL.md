@@ -53,6 +53,12 @@ An experimental native OneNote importer also reads supported sections offline,
 without OneNote sign-in; use `import-onenote-offline-batch` and retrieve files
 from its indexes with `open-onenote-offline`. It reports protected or malformed
 sections and unavailable file links; its coverage is still being validated.
+For an installation with an experimental executable alongside the existing
+one, run `native-onenote <offline-index> <query>` to search and
+`open-onenote-offline <offline-index> <file-id> <new-output>` to recover.
+Search all relevant offline catalogs and older indexes, keeping each file ID
+paired with its originating catalog. Do not treat an unavailable file as
+recoverable or claim all content has been verified.
 The older native importer uses the Windows OneNote desktop application. Search
 both native and previous OneNote indexes while migration remains incomplete. Check
 `status-onenote` for failures and `verify-onenote` for page-count discrepancies;

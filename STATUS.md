@@ -216,7 +216,7 @@ recovery remain pending. The existing skill continues to support those tasks.
 The experimental C++ reader reconstructs active pages and linked embedded
 files without the desktop application. Across three separate local catalogs,
 it imported 822/831, 48/49 and 8/8 sections. Nine failures reported protected
-content and one a truncated header. The indexes contain 2,067 file records
+content and one a truncated header in a zero-byte archive entry. The indexes contain 2,067 file records
 without recovered bytes; these include invalid or external references and need
 review. Original backups and earlier indexes remain intact.
 
@@ -225,8 +225,12 @@ main catalog, a normalized section-level comparison found 196,027 of 202,679
 earlier nontrivial text lines; another 6,128 match when whitespace is ignored,
 leaving 524 for review. These are section-level matches, not page-level proof.
 Across 256 comparable desktop-imported sections, 3,289 of 3,556 prior
-available file occurrences matched offline file digests within their sections;
-the 267 unmatched occurrences are images and require review. This is not full
-file verification. Debug and Release CTest both passed 4/4.
-Keep the installed skill and earlier indexes available; the new offline reader
-is experimental, not a completed or fully verified migration.
+available file occurrences matched offline file digests within their sections.
+Of these, 3,237 matched at the same page position and 52 elsewhere in the same
+section (50 have a uniquely matching page title); page association needs review. The
+267 unmatched occurrences are images and require review. This is not full
+file verification. Debug and Release CTest both passed 4/4. An experimental
+executable was installed alongside the existing one; a local search returned
+results and one recovered original matched its indexed digest. The installed
+skill notes this optional path. Keep earlier indexes available: the offline
+reader is not a completed or fully verified migration.

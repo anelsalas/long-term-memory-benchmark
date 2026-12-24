@@ -2,7 +2,8 @@
 
 Changes: native OneStore revision, identity, property and object-space readers;
 offline section import, batch and linked-original recovery commands; tests and
-skill documentation. No changes were made to the original backups or older
+skill documentation. An experimental executable is installed alongside the
+existing one and noted in the installed skill. No changes were made to the original backups or older
 indexes. Private indexes and extracted contents are not committed.
 
 Tests: CTest Debug and Release each passed 4/4. Three private catalog imports
@@ -10,12 +11,15 @@ completed with the counts in STATUS.md; 670 comparable section page counts
 matched. A section-level comparison left 524 unmatched prior lines after
 ignoring whitespace; 6,128 more matched only when whitespace was ignored.
 Across 256 comparable desktop-imported sections, 3,289 of 3,556 available
-prior file occurrences matched offline digests within the same section; the
-other 267 are images requiring review.
+prior file occurrences matched offline digests within the same section; 3,237
+also matched the page position. Of 52 matched elsewhere, 50 had a uniquely
+matching page title, requiring further page-association verification. The other 267 are
+images requiring review. The installed experimental executable returned a
+search result and recovered one original matching its indexed digest.
 
 Pending: investigate text mismatches and linked-file completeness, including
-external and invalid references; identify why one section has a truncated
-header. Nine protected sections cannot be read through the current offline
+external and invalid references. One section is a zero-byte archive entry,
+which caused the truncated-header error. Nine protected sections cannot be read through the current offline
 path. Do not claim complete extraction or replace previous indexes. No import
 process was left running at this checkpoint.
 
