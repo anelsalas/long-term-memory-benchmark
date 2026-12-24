@@ -44,8 +44,11 @@ opening OneNote or signing in. Use a separate catalog and keep older indexes:
 ```
 dumas-memory-search import-onenote-offline-batch <notes.sqlite> <batch-size>
 dumas-memory-search import-onenote-offline <notes.sqlite> <section-id>
+dumas-memory-search inspect-onenote-offline <notes.sqlite> <section-id>
 dumas-memory-search native-onenote <notes.sqlite> "search words"
 dumas-memory-search open-onenote-offline <notes.sqlite> <file-id> <new-output>
+dumas-memory-search find-onenote-alternate <notes.sqlite> <file-id>
+dumas-memory-search open-onenote-alternate <notes.sqlite> <file-id> <new-output>
 ```
 
 Catalog the backup first using the commands below. The offline batch skips
@@ -54,6 +57,15 @@ and unsupported structures are reported as failures; unavailable embedded
 files remain linked but cannot be recovered. A successful import does not
 guarantee complete text or file recovery: compare against existing indexes and
 review differences. Do not delete the backups or prior indexes.
+Offline inspection distinguishes invalid references from external onefiles
+references. Native page search matches words across the section path, page
+title, page text and linked-file names when the catalog is available.
+If an indexed file is unavailable, the alternate command can recover a
+nonempty copy from another section in the same catalog only when the page and
+file identities, name and kind match and every candidate has the same size and
+digest. It labels the alternate source and verifies its bytes when reopened.
+It refuses empty, inconsistent or ambiguous copies and never overwrites an
+existing output. It does not search other catalogs automatically.
 
 The alternative desktop importer is described below.
 

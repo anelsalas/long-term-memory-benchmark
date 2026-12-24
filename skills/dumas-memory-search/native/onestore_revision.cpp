@@ -84,7 +84,9 @@ OnePage make_onestore_page(const std::vector<std::uint8_t>& data,const OneStoreR
     OnePage page;page.id=label(root);auto metadata=snapshot.roots.find(2);if(metadata!=snapshot.roots.end()){auto object=snapshot.objects.find(metadata->second);if(object==snapshot.objects.end())throw std::runtime_error("Missing OneStore page metadata");for(const auto& property:object->second.declaration.properties)if((property.id==0x1cf3 || property.id==0x1d3c) && property.type==7){auto title=property;title.id=0x1c22;page.title=read_onestore_richtext(title);if(!page.title.empty())break;}}for(const auto& part:read_onestore_page_text(snapshot,root,spaces)){if(!page.text.empty())page.text+='\n';page.text+=part;}
     auto linked=read_onestore_page_files(snapshot,root,spaces);for(std::size_t i=0;i<linked.size();++i){const auto& item=linked[i];OneFile file;file.object_id=label(item.id)+"-"+std::to_string(i);file.name=item.name.empty()?(item.kind=="Image"?"image":"attachment")+item.declaration.extension:item.name;file.kind=item.kind;
         if(item.declaration.reference.rfind("<ifndf>",0)==0){auto span=resolve_onestore_file(item.declaration,files);auto bytes=read_onestore_filedata(data,span);file.bytes.assign(bytes.begin(),bytes.end());file.has_data=true;}
-        else if(item.declaration.reference.rfind("<invfdo>",0)!=0 && item.declaration.reference.rfind("<file>",0)!=0)throw std::runtime_error("Unsupported OneStore file reference");
+        else if(item.declaration.reference=="<invfdo>")file.unavailable_reason="invalid-reference";
+        else if(item.declaration.reference.rfind("<file>",0)==0)file.unavailable_reason="external-reference";
+        else throw std::runtime_error("Unsupported OneStore file reference");
         page.files.push_back(std::move(file));}
     return page;
 }

@@ -58,7 +58,12 @@ one, run `native-onenote <offline-index> <query>` to search and
 `open-onenote-offline <offline-index> <file-id> <new-output>` to recover.
 Search all relevant offline catalogs and older indexes, keeping each file ID
 paired with its originating catalog. Do not treat an unavailable file as
-recoverable or claim all content has been verified.
+directly recoverable or claim all content has been verified. If requested,
+`open-onenote-alternate <offline-index> <file-id> <new-output>` can recover an
+unavailable file from a verified matching backup copy in that same catalog;
+explain that it came from another section. Do not infer alternative links by
+name alone. `find-onenote-alternate <offline-index> <file-id>` checks for a
+candidate without extracting it; the commands refuse ambiguous or empty alternatives.
 The older native importer uses the Windows OneNote desktop application. Search
 both native and previous OneNote indexes while migration remains incomplete. Check
 `status-onenote` for failures and `verify-onenote` for page-count discrepancies;

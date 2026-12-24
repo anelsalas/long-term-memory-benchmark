@@ -272,3 +272,29 @@ sections; 2,470 of 340,597 substantial reference text lines did not match
 exactly even ignoring whitespace and need review. Sixteen sections remain unavailable to the independent
 reference reader; nine protected sections and one zero-byte entry were not
 imported.
+
+## Offline OneNote search and alternate recovery — December 24, 2026
+
+Native search now includes the cataloged section path. An offline inspection
+of all 136 sections with unavailable entries classified all 2,067 as invalid
+OneNote references; none were external onefiles references. The inspected
+backup packages contain no `.onebin` entries. Of those unavailable entries,
+63 have a same-page, same-object, same-name and same-kind nonempty match in
+another section of the same catalog, with one consistent digest. The new
+explicit alternate-recovery command labels the source and refuses ambiguous,
+empty or inconsistent copies. All 63 were reopened and their digests
+verified; 2,004 unavailable entries have no such matching alternate in the
+imported catalogs. The installed experimental executable and skill were
+updated; earlier executables and indexes remain available.
+
+A temporary in-memory correction to the independent reference reader allowed
+the 16 previously failing sections to open. All page counts matched and all
+903 nonempty reference files matched bytes on their mapped pages. That
+temporary reference correction does not resolve object-space references, so it
+is a limited comparison rather than complete independent verification.
+In 32 large sections, 1,632 of the previously unmatched reference text lines
+matched if a particular character was omitted for comparison only. The
+original indexed text remains unchanged: the character can be legitimate.
+The remaining text differences and protected/empty sections require review.
+Debug and Release tests each passed 4/4; a real section-name search and an
+installed alternate-file recovery also passed.

@@ -396,3 +396,12 @@ agreement alone is not content or attachment parity. Report protected sections,
 truncated inputs and unavailable file references rather than treating them as
 successful recoveries. Maintain the desktop and earlier helper paths while
 the nonmatching text and file links are investigated.
+
+## 2026-12-24: Recover only identity-matched alternate OneNote files
+
+An invalid file reference does not contain its file bytes. Permit an explicit,
+labeled recovery from a different section in the same catalog only when page
+and object identities, filename and kind match, every available nonempty
+candidate has the same digest and size, and the selected source is re-read and
+digest-verified. Refuse ambiguous or empty candidates; never overwrite an
+output. Keep the original unavailable entry and the original indexed text.
