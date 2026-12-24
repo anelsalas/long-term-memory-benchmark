@@ -1,3 +1,12 @@
+## Offline OneStore foundation — December 23, 2026
+
+Added a C++17 offline OneStore fragment and bounded node reader with tests for
+header identity, bounds, sequence, cycles, invalid node sizes and footers. A
+root fragment chain was read from one real extracted backup section. Debug
+CTest passed 4/4. Page reconstruction, attachment recovery, transaction handling
+and full backup verification are still pending; the new code is not yet used
+by the production importer. Existing offline indexes remain available.
+
 ## Offline OneNote reader investigation — December 23, 2026
 
 The original offline OneNote indexes contain 4,066 pages and 14,811 attachment

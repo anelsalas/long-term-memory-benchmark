@@ -367,3 +367,10 @@ The user requires direct local C++ parsing without OneNote sign-in. Do not
 replace the existing indexes with an unverified parser: a candidate C++ reader
 timed out on a locally extracted section. Validate page and original attachment
 bytes and references, and report unavailable and protected data explicitly.
+
+## 2026-12-23: Build a bounded offline OneStore reader
+
+Use test-driven C++ fragment and node parsing with explicit boundaries and
+cycle rejection. Node parsing accepts a committed count; transaction-log
+interpretation is still required before using it for real page reconstruction.
+Do not replace existing indexes until page and file payload parity is verified.
