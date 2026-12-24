@@ -30,9 +30,15 @@ external and invalid references. One section is a zero-byte archive entry,
 which caused the truncated-header error. Nine protected sections cannot be read through the current offline
 path. Do not claim complete extraction or replace previous indexes. No import
 process was left running at the initial import checkpoint. A later
-page-identity audit was running at the next checkpoint; its private incremental
-report is `onenote-offline-page-audit-20261224.json` in the memory-search
-directory. Check running processes before restarting it.
+page-identity audit has completed; its private report is
+`onenote-offline-page-audit-20261224.json` in the memory-search directory. It
+matched 11,996 file occurrences on uniquely identified pages, left 366 on
+unmatched pages, and found no link differences among mapped pages. Another
+1,242 occurrences matched in sections whose page positions all agreed. A
+memory-limited audit of 33 larger sections is running at this checkpoint. Its
+incremental private report is `onenote-offline-large-audit-20261224.json` and
+its temporary driver is `dumas-large-page-audit.py` in the system temp folder.
+Check running processes before restarting it.
 
 The wider reference audit (`onenote-offline-audit-20261224.json`, private)
 compared 829 sections: page counts all matched, all 13,604 nonempty reference

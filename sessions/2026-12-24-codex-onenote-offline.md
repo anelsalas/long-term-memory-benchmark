@@ -29,5 +29,9 @@ A broader comparison of 829 sections found identical page counts and matched
 all 13,604 nonempty reference file occurrences by digest within their sections;
 214,941 of 215,522 substantial lines matched ignoring whitespace. Sixteen
 sections failed reference parsing; 33 larger sections were excluded. A
-page-identity and file-link audit is running at this checkpoint, storing only
-counts and section identifiers in a private local report.
+page-identity and file-link audit matched 11,996 file occurrences on uniquely
+identified pages, left 366 occurrences on unmatched pages, and found no link
+differences among mapped pages. A further 1,242 file occurrences matched in
+sections whose page positions all agreed. A memory-limited audit of 33 larger
+sections is running at this checkpoint; its private report stores counts and
+section identifiers.

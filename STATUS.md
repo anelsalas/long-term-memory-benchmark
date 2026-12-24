@@ -248,4 +248,9 @@ bytes within their sections. It found 214,941 of 215,522 substantial text lines
 ignoring whitespace. Sixteen sections could not be read by the reference
 reader, and 33 larger sections were outside this audit. A separate in-progress
 page-identity comparison uses unique titles or exact normalized text rather
-than assuming the two readers have the same page order.
+than assuming the two readers have the same page order. That comparison
+finished: 11,996 file occurrences matched their page using a unique title or
+exact normalized text; 366 occurrences were on pages without a confident
+match, and none of the mapped-page links differed. A further 1,242 reference
+file occurrences matched in sections whose page positions all agreed. The
+33 larger sections are being audited separately with a memory limit.
